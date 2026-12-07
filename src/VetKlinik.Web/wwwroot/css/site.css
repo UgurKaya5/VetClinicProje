@@ -1,0 +1,550 @@
+/* ==========================================================================
+   PatiCan Veteriner Kliniği — Tasarım Sistemi (Orman Yeşili & Sıcak Keten)
+   ========================================================================== */
+
+:root {
+  /* Marka renk paleti */
+  --pc-forest-950: #0f241b;
+  --pc-forest-900: #153326;
+  --pc-forest-800: #1b4332;
+  --pc-forest-700: #23533e;
+  --pc-forest-600: #2d6a4f;
+  --pc-forest-500: #40916c;
+
+  /* Doğal yüzeyler ve nötr tonlar */
+  --pc-sage-100: #e7f0ea;
+  --pc-sage-200: #cfe0d5;
+  --pc-linen-50: #faf8f4;
+  --pc-linen-100: #f2ede4;
+  --pc-linen-200: #e5ddd0;
+  --pc-white: #ffffff;
+
+  /* Sıcak ikincil vurgu (kehribar / bakır) */
+  --pc-amber-700: #9f5d1f;
+  --pc-amber-600: #c57b32;
+  --pc-amber-100: #f9ede0;
+
+  /* Metin ve çizgi renkleri */
+  --pc-ink-900: #16211b;
+  --pc-ink-700: #334239;
+  --pc-ink-500: #5c6d63;
+  --pc-border: rgba(27, 67, 50, 0.12);
+  --pc-border-strong: rgba(27, 67, 50, 0.22);
+
+  /* Tipografi */
+  --pc-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --pc-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Köşe ve gölgeler */
+  --pc-radius-sm: 0.5rem;
+  --pc-radius-md: 0.9rem;
+  --pc-radius-lg: 1.4rem;
+  --pc-shadow-soft: 0 10px 30px -14px rgba(15, 36, 27, 0.14);
+  --pc-shadow-hover: 0 18px 40px -16px rgba(15, 36, 27, 0.22);
+
+  /* Bootstrap 5 değişken eşlemeleri */
+  --bs-primary: #1b4332;
+  --bs-primary-rgb: 27, 67, 50;
+  --bs-secondary: #5c6d63;
+  --bs-body-bg: var(--pc-linen-50);
+  --bs-body-color: var(--pc-ink-900);
+  --bs-link-color: var(--pc-forest-800);
+  --bs-link-hover-color: var(--pc-forest-600);
+  --bs-border-color: var(--pc-border);
+}
+
+/* Temel sayfa iskeleti */
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--pc-font-body);
+  background-color: var(--pc-linen-50);
+  color: var(--pc-ink-900);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+h1, h2, h3, .pc-display {
+  font-family: var(--pc-font-display);
+  letter-spacing: -0.02em;
+  color: var(--pc-forest-950);
+}
+
+/* Üst klinik bilgi şeridi */
+.pc-topbar {
+  background-color: var(--pc-forest-950);
+  color: rgba(250, 248, 244, 0.86);
+  font-size: 0.82rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pc-topbar-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--pc-amber-600);
+  margin-right: 0.45rem;
+  vertical-align: middle;
+}
+
+/* Navbar */
+.pc-navbar {
+  background-color: rgba(250, 248, 244, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--pc-border);
+  padding: 0.85rem 0;
+}
+
+.pc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+}
+
+.pc-brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--pc-forest-800), var(--pc-forest-600));
+  color: var(--pc-linen-50);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px -6px rgba(27, 67, 50, 0.45);
+}
+
+.pc-brand-name {
+  font-family: var(--pc-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--pc-forest-950);
+  line-height: 1.1;
+  display: block;
+}
+
+.pc-brand-sub {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pc-ink-500);
+  font-weight: 600;
+  display: block;
+}
+
+.pc-nav-link {
+  font-weight: 500;
+  font-size: 0.94rem;
+  color: var(--pc-ink-700) !important;
+  padding: 0.45rem 0.9rem !important;
+  border-radius: var(--pc-radius-sm);
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.pc-nav-link:hover,
+.pc-nav-link.active {
+  color: var(--pc-forest-800) !important;
+  background-color: var(--pc-sage-100);
+}
+
+/* Butonlar */
+.btn-pc-primary {
+  background-color: var(--pc-forest-800);
+  border: 1px solid var(--pc-forest-800);
+  color: var(--pc-linen-50);
+  font-weight: 600;
+  padding: 0.68rem 1.35rem;
+  border-radius: var(--pc-radius-sm);
+  transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-pc-primary:hover,
+.btn-pc-primary:focus-visible {
+  background-color: var(--pc-forest-700);
+  border-color: var(--pc-forest-700);
+  color: var(--pc-white);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px -10px rgba(27, 67, 50, 0.5);
+}
+
+.btn-pc-outline {
+  background-color: transparent;
+  border: 1px solid var(--pc-border-strong);
+  color: var(--pc-forest-900);
+  font-weight: 600;
+  padding: 0.68rem 1.35rem;
+  border-radius: var(--pc-radius-sm);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.btn-pc-outline:hover,
+.btn-pc-outline:focus-visible {
+  background-color: var(--pc-sage-100);
+  border-color: var(--pc-forest-600);
+  color: var(--pc-forest-950);
+}
+
+.btn-pc-amber {
+  background-color: var(--pc-amber-600);
+  border: 1px solid var(--pc-amber-600);
+  color: var(--pc-white);
+  font-weight: 600;
+  padding: 0.68rem 1.35rem;
+  border-radius: var(--pc-radius-sm);
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.btn-pc-amber:hover {
+  background-color: var(--pc-amber-700);
+  border-color: var(--pc-amber-700);
+  color: var(--pc-white);
+  transform: translateY(-1px);
+}
+
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus {
+  box-shadow: 0 0 0 0.22rem rgba(45, 106, 79, 0.22);
+  border-color: var(--pc-forest-600);
+}
+
+/* Bölüm etiketleri ve başlıkları */
+.pc-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pc-forest-600);
+  background-color: var(--pc-sage-100);
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+}
+
+.pc-section {
+  padding: 4.5rem 0;
+}
+
+.pc-section-muted {
+  background-color: var(--pc-linen-100);
+  border-top: 1px solid var(--pc-border);
+  border-bottom: 1px solid var(--pc-border);
+}
+
+/* Hero bölümü */
+.pc-hero {
+  position: relative;
+  padding: 4rem 0 4.75rem;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(64, 145, 108, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 8% 85%, rgba(197, 123, 50, 0.09) 0%, transparent 38%),
+    var(--pc-linen-50);
+  border-bottom: 1px solid var(--pc-border);
+}
+
+.pc-hero-title {
+  font-size: clamp(2.25rem, 4.2vw, 3.55rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--pc-forest-950);
+}
+
+.pc-hero-title em {
+  font-style: italic;
+  color: var(--pc-forest-600);
+  font-weight: 500;
+}
+
+.pc-hero-lead {
+  font-size: 1.08rem;
+  line-height: 1.7;
+  color: var(--pc-ink-700);
+  max-width: 34rem;
+}
+
+.pc-stat-strip {
+  border-top: 1px solid var(--pc-border);
+  padding-top: 1.5rem;
+  margin-top: 2.25rem;
+}
+
+.pc-stat-value {
+  font-family: var(--pc-font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--pc-forest-900);
+  line-height: 1.1;
+}
+
+.pc-stat-label {
+  font-size: 0.82rem;
+  color: var(--pc-ink-500);
+  margin-top: 0.25rem;
+}
+
+/* Hero sağ panel (Editorial Klinik Kartı) */
+.pc-clinic-board {
+  background-color: var(--pc-forest-900);
+  color: var(--pc-linen-50);
+  border-radius: var(--pc-radius-lg);
+  padding: 2rem;
+  box-shadow: var(--pc-shadow-hover);
+  position: relative;
+  overflow: hidden;
+}
+
+.pc-clinic-board::after {
+  content: "";
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(197, 123, 50, 0.24), transparent 70%);
+  pointer-events: none;
+}
+
+.pc-board-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #cfe8d9;
+  background-color: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+}
+
+.pc-schedule-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.72rem 0;
+  border-bottom: 1px dashed rgba(250, 248, 244, 0.16);
+  font-size: 0.92rem;
+}
+
+.pc-schedule-row:last-child {
+  border-bottom: none;
+}
+
+.pc-board-note {
+  background-color: rgba(250, 248, 244, 0.08);
+  border: 1px solid rgba(250, 248, 244, 0.14);
+  border-radius: var(--pc-radius-md);
+  padding: 1rem 1.1rem;
+  margin-top: 1.25rem;
+}
+
+.pc-amber-chip {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--pc-amber-700);
+  background-color: var(--pc-amber-100);
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+}
+
+/* Hizmet kartları */
+.pc-service-card {
+  background-color: var(--pc-white);
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-md);
+  padding: 1.65rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.pc-service-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--pc-shadow-soft);
+  border-color: var(--pc-forest-600);
+}
+
+.pc-card-index {
+  font-family: var(--pc-font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--pc-amber-600);
+}
+
+.pc-duration-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--pc-forest-800);
+  background-color: var(--pc-sage-100);
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+}
+
+.pc-price-tag {
+  font-family: var(--pc-font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--pc-forest-950);
+}
+
+/* Hekim kartları */
+.pc-vet-card {
+  background-color: var(--pc-white);
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-md);
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pc-vet-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--pc-shadow-soft);
+}
+
+.pc-vet-header {
+  padding: 1.5rem 1.5rem 1.15rem;
+  background: linear-gradient(135deg, var(--pc-sage-100), var(--pc-linen-100));
+  border-bottom: 1px solid var(--pc-border);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pc-vet-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background-color: var(--pc-forest-800);
+  color: var(--pc-linen-50);
+  font-family: var(--pc-font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pc-vet-avatar.alt {
+  background-color: var(--pc-forest-600);
+}
+
+.pc-vet-avatar.warm {
+  background-color: var(--pc-amber-700);
+}
+
+.pc-skill-tag {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--pc-forest-900);
+  background-color: var(--pc-linen-100);
+  border: 1px solid var(--pc-border);
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+}
+
+/* Süreç adımları */
+.pc-step-card {
+  background-color: var(--pc-white);
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-md);
+  padding: 1.5rem;
+  height: 100%;
+}
+
+.pc-step-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: var(--pc-forest-800);
+  color: var(--pc-linen-50);
+  font-family: var(--pc-font-display);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.9rem;
+}
+
+/* Alt CTA kutusu */
+.pc-cta-banner {
+  background: linear-gradient(125deg, var(--pc-forest-950), var(--pc-forest-800));
+  color: var(--pc-linen-50);
+  border-radius: var(--pc-radius-lg);
+  padding: 2.75rem 2.5rem;
+  box-shadow: var(--pc-shadow-hover);
+}
+
+.pc-cta-banner h2 {
+  color: var(--pc-linen-50);
+}
+
+/* Footer */
+.pc-footer {
+  background-color: var(--pc-forest-950);
+  color: rgba(250, 248, 244, 0.78);
+  padding: 3.5rem 0 2rem;
+  margin-top: auto;
+}
+
+.pc-footer h5 {
+  font-family: var(--pc-font-display);
+  color: var(--pc-linen-50);
+  font-size: 1.05rem;
+  margin-bottom: 0.9rem;
+}
+
+.pc-footer a {
+  color: rgba(250, 248, 244, 0.78);
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.pc-footer a:hover {
+  color: var(--pc-white);
+}
+
+.pc-footer-bottom {
+  border-top: 1px solid rgba(250, 248, 244, 0.12);
+  margin-top: 2.25rem;
+  padding-top: 1.25rem;
+  font-size: 0.85rem;
+  color: rgba(250, 248, 244, 0.6);
+}
+
+@media (max-width: 767.98px) {
+  .pc-hero {
+    padding: 2.75rem 0 3.25rem;
+  }
+
+  .pc-section {
+    padding: 3.25rem 0;
+  }
+
+  .pc-cta-banner {
+    padding: 2rem 1.5rem;
+  }
+}
