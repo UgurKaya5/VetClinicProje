@@ -21,6 +21,27 @@
 - **Önyüz:** Razor Views, Bootstrap 5, jQuery, `jquery-validation-unobtrusive`, özel orman yeşili tasarım sistemi
 - **Test:** xUnit (`tests/VetKlinik.Tests`)
 
+## Veritabanı Modeli (ER Diyagramı)
+
+Uygulama EF Core Code First ve SQLite kullanır. `Randevu` varlığı, hizmetin süresi ve ücretini randevu oluşturulduğu andaki değerleriyle kopyalayarak geçmiş ciro raporlarının sonradan yapılan fiyat değişikliklerinden etkilenmemesini sağlar.
+
+```mermaid
+erDiagram
+    AppUser ||--o{ EvcilHayvan : sahibi
+    AppUser |o--o| Veteriner : hesabi
+    AppUser ||--o{ McpErisimAnahtari : uretir
+    Veteriner }o--o{ Hizmet : verir
+    Veteriner }o--o{ UzmanlikAlani : uzmani
+    Veteriner ||--o{ Musaitlik : calisir
+    Veteriner ||--o{ Randevu : alir
+    Hizmet ||--o{ Randevu : icin
+    EvcilHayvan ||--o{ Randevu : icin
+    EvcilHayvan ||--o{ AsiKaydi : olur
+    Randevu ||--o| MuayeneNotu : sonucu
+```
+
+*(Ek olarak `CalismaSaati` tablosu kliniğin haftanın 7 günü için açılış/kapanış ve kapalı gün ayarlarını bağımsız olarak tutar.)*
+
 ## Nasıl Çalıştırılır
 
 Ön koşul: Bilgisayarınızda [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) kurulu olmalıdır.

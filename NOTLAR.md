@@ -36,3 +36,39 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** Test kütüphaneleri (xUnit, test runner) üretim uygulamasına (`VetKlinik.Web`) bağımlılık olarak eklenmemelidir. Ayrı proje sayesinde testler Web projesine referans verip servis ve controller'ları doğrularken, canlı yayın çıktısı hafif ve temiz kalır.
 3. **Soru:** `VetKlinik.Web` projesinde neden başlangıçta Identity eklenmeden boş MVC şablonu seçildi?
    **Cevap:** Varsayılan Individual Accounts şablonu hazır Razor Class Library (RCL) ekranları ve gereksiz boilerplate üretir. Kimlik ve rolleri Faz 3'te kendi `AccountController` ve ViewModel'lerimizle yazmak kodu tamamen görünür kılar ve sunumda her satırı açıklayabilmemizi sağlar.
+
+---
+
+## Faz 2 — Veri Modeli, Fluent API, İlk Migration ve SeedData
+
+### Ne Yapıldı?
+- `VetKlinik.Web` projesine EF Core 10 paketleri (`Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore` — `10.0.15`) eklendi.
+- `Models/Entities/` altında tüm 11 varlık ve `RandevuDurumu` enum'ı (`Bekliyor`, `Onaylandi`, `Reddedildi`, `Tamamlandi`, `IptalEdildi`) oluşturuldu:
+  - `AppUser`, `CalismaSaati`, `Hizmet`, `UzmanlikAlani`, `Veteriner`, `Musaitlik`, `EvcilHayvan`, `AsiKaydi`, `Randevu`, `MuayeneNotu`, `McpErisimAnahtari`.
+- `Data/AppDbContext.cs` (`IdentityDbContext<AppUser>`) içinde Fluent API yapılandırması kuruldu:
+  - `Randevu` tablosundaki tüm yabancı anahtarlarda (`EvcilHayvanId`, `VeterinerId`, `HizmetId`) `DeleteBehavior.Restrict` tanımlandı.
+  - Çakışma sorgularını hızlandırmak için `Randevu(VeterinerId, Baslangic)` ve `Randevu(EvcilHayvanId, Baslangic)` indeksleri, `MuayeneNotu(RandevuId)` ve `McpErisimAnahtari(TokenHash)` için tekil indeksler eklendi.
+  - `Ucret` alanları `decimal(10,2)`, `EvcilHayvan.Kilo` alanı `decimal(5,2)` olarak belirlendi.
+- `appsettings.json` içine parolasız SQLite bağlantı dizesi (`Data Source=vetklinik.db`) eklendi.
+- `IlkModel` migration'ı (`Data/Migrations/`) üretildi ve `Program.cs` açılışına otomatik `MigrateAsync()` + `SeedData.InitializeAsync()` eklendi.
+- `Data/SeedData.cs` ile klinik saatleri (Pzt–Cmt 09:00–18:00, Pazar kapalı), 6 temel hizmet ve 4 uzmanlık alanı idempotent olarak eklendi.
+- `README.md` dosyasına Mermaid ER diyagramı eklendi ve SQLite in-memory üzerinde migration, seed ve `Restrict` kısıt testleri yazıldı.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/Models/Entities/*.cs` (11 varlık + `RandevuDurumu`)
+- `src/VetKlinik.Web/Data/AppDbContext.cs`, `SeedData.cs`, `Data/Migrations/*_IlkModel.cs`
+- `src/VetKlinik.Web/appsettings.json`, `Program.cs`, `VetKlinik.Web.csproj`
+- `README.md`, `NOTLAR.md`, `tests/VetKlinik.Tests/VeriModeliVeSeedTests.cs`
+
+### Neden Böyle Tasarlandı?
+1. **Randevu'da `SureDakika` ve `Ucret` Kopyalanması:** Bir hizmetin ücreti veya süresi sonradan güncellendiğinde geçmiş randevuların ciro raporu ve süre kayıtları bozulmamalıdır. Randevu oluştuğu andaki değerin kopyalanması veri bütünlüğünü korur.
+2. **Randevu FK'larında `DeleteBehavior.Restrict`:** Randevusu bulunan bir hekim veya hizmet veritabanından kazara silinirse geçmiş randevu ve ciro kayıtları bozulur. `Restrict` sayesinde silme veritabanı seviyesinde engellenir; bunun yerine `Aktif = false` (pasife alma) uygulanır.
+3. **İdempotent `SeedData` ve Açılışta Otomatik `MigrateAsync()`:** Projeyi sıfırdan klonlayan bir geliştirici (veya sunumda değerlendirme yapan hoca) elle SQL script çalıştırmadan `dotnet run` ile veritabanının hazır hâle gelmesini sağlar; tekrar başlatıldığında aynı kayıtları çoğaltmaz.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** Migration nedir; `dotnet ef migrations add IlkModel` ve `dotnet ef database update` komutları ne yapar?
+   **Cevap:** Migration, C# varlık sınıflarındaki ve `AppDbContext` yapılandırmasındaki değişikliklerin veritabanı şemasına sürüm kontrollü olarak aktarılmasıdır. `migrations add` C# tarafında tablo/sütun/indeks oluşturma kodunu (`Up`/`Down`) üretir; `database update` (veya `Program.cs`'teki `MigrateAsync()`) henüz uygulanmamış migration'ları SQLite veritabanına işletir ve `__EFMigrationsHistory` tablosuna işler.
+2. **Soru:** Neden `Randevu` yabancı anahtarlarında `Cascade` yerine `DeleteBehavior.Restrict` seçtiniz?
+   **Cevap:** `Cascade` seçilseydi bir hizmeti veya veterineri silmek ona bağlı tüm geçmiş randevuları ve muayene notlarını da zincirleme silerdi. `Restrict` bunu veritabanı düzeyinde engelleyerek geçmiş hasta ve ciro kayıtlarını korur; pasife alınması gereken hekim/hizmetlerde `Aktif = false` kullanılır.
+3. **Soru:** `Hizmet` tablosunda zaten `Ucret` ve `SureDakika` varken neden `Randevu` tablosunda da aynı alanlar var?
+   **Cevap:** Hizmet fiyatları zamanla artabilir veya süresi değişebilir. Eğer ciro raporu `Hizmet.Ucret` alanından hesaplansaydı geçmiş ayların cirosu yeni fiyata göre yanlış çıkardı. `Randevu` oluşturulduğu andaki ücreti ve süreyi kopyalayarak tarihsel doğruluğu garanti altına alırız.
