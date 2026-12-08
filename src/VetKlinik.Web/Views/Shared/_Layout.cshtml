@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿@using VetKlinik.Web.Models
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
@@ -61,13 +62,45 @@
                         <li class="nav-item">
                             <a class="nav-link pc-nav-link" href="/#hekimlerimiz">Hekimlerimiz</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link pc-nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
-                        </li>
+                        @if (User.IsInRole(Roller.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link pc-nav-link fw-semibold" asp-area="Admin" asp-controller="Home" asp-action="Index">Admin Paneli</a>
+                            </li>
+                        }
+                        @if (User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link pc-nav-link fw-semibold" asp-area="" asp-controller="VeterinerPanel" asp-action="Index">Veteriner Paneli</a>
+                            </li>
+                        }
+                        @if (User.IsInRole(Roller.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link pc-nav-link" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">Hayvanlarım</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link pc-nav-link" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
+                            </li>
+                        }
                     </ul>
-                    <div class="d-flex align-items-center gap-2">
-                        <a class="btn btn-pc-outline btn-sm px-3 py-2" href="/#nasil-calisir">Nasıl Çalışır?</a>
-                        <a class="btn btn-pc-primary btn-sm px-3 py-2" href="/#randevu-cagri">Randevu Al</a>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var rolEtiketi = User.IsInRole(Roller.Admin) ? "Admin"
+                                : User.IsInRole(Roller.Veteriner) ? "Veteriner"
+                                : "Üye";
+                            <span class="pc-role-pill">@rolEtiketi</span>
+                            <span class="small text-secondary d-none d-xl-inline">@User.Identity.Name</span>
+                            <form asp-area="" asp-controller="Account" asp-action="Cikis" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-pc-outline btn-sm px-3 py-2">Çıkış</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="btn btn-pc-outline btn-sm px-3 py-2" asp-area="" asp-controller="Account" asp-action="Giris">Giriş Yap</a>
+                            <a class="btn btn-pc-primary btn-sm px-3 py-2" asp-area="" asp-controller="Account" asp-action="Kayit">Kayıt Ol</a>
+                        }
                     </div>
                 </div>
             </div>
@@ -75,6 +108,33 @@
     </header>
 
     <main role="main">
+        @if (TempData["BasariMesaji"] is string basari)
+        {
+            <div class="container mt-3">
+                <div class="alert alert-success alert-dismissible fade show pc-alert-bar mb-0" role="alert">
+                    @basari
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            </div>
+        }
+        @if (TempData["BilgiMesaji"] is string bilgi)
+        {
+            <div class="container mt-3">
+                <div class="alert alert-info alert-dismissible fade show pc-alert-bar mb-0" role="alert">
+                    @bilgi
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            </div>
+        }
+        @if (TempData["HataMesaji"] is string hata)
+        {
+            <div class="container mt-3">
+                <div class="alert alert-danger alert-dismissible fade show pc-alert-bar mb-0" role="alert">
+                    @hata
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            </div>
+        }
         @RenderBody()
     </main>
 

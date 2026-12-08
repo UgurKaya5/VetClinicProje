@@ -72,3 +72,40 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** `Cascade` seçilseydi bir hizmeti veya veterineri silmek ona bağlı tüm geçmiş randevuları ve muayene notlarını da zincirleme silerdi. `Restrict` bunu veritabanı düzeyinde engelleyerek geçmiş hasta ve ciro kayıtlarını korur; pasife alınması gereken hekim/hizmetlerde `Aktif = false` kullanılır.
 3. **Soru:** `Hizmet` tablosunda zaten `Ucret` ve `SureDakika` varken neden `Randevu` tablosunda da aynı alanlar var?
    **Cevap:** Hizmet fiyatları zamanla artabilir veya süresi değişebilir. Eğer ciro raporu `Hizmet.Ucret` alanından hesaplansaydı geçmiş ayların cirosu yeni fiyata göre yanlış çıkardı. `Randevu` oluşturulduğu andaki ücreti ve süreyi kopyalayarak tarihsel doğruluğu garanti altına alırız.
+
+---
+
+## Faz 3 — ASP.NET Core Identity, Roller ve Yetkilendirme
+
+### Ne Yapıldı?
+- `AppUser` varlığına `AdSoyad` ve `Telefon` alanları eklendi ve `IdentityAlanlari` migration'ı (`Data/Migrations/`) üretilip SQLite veritabanına uygulandı.
+- `Models/Roller.cs` altında sabit rol adları (`Admin`, `Veteriner`, `Uye`) tanımlandı.
+- `Program.cs` içinde ASP.NET Core Identity yapılandırıldı; `sau` admin şifresiyle uyumlu olacak şekilde şifre kuralları gevşetildi (`RequiredLength = 3`, rakam/büyük harf/özel karakter zorunlu değil), çerez giriş/çıkış/yetkisiz yolları (`/Account/Giris`, `/Account/Cikis`, `/Account/ErisimEngellendi`) tanımlandı ve `UseAuthentication()` + `UseAuthorization()` pipeline sırası kuruldu.
+- `SeedData.SeedIdentityAsync` ile 3 rol (`Admin`, `Veteriner`, `Uye`) ve varsayılan Admin hesabı (`b201210073@sakarya.edu.tr` / `sau`) idempotent olarak açılışta oluşturulur hale getirildi.
+- `Services/Sonuc.cs` (`Sonuc<T>`), `Services/ICurrentUserService.cs` + `CurrentUserService.cs` (`KullaniciId`, rol kontrolleri ve bağlı `VeterinerId` okuması) ve `Services/IAccountService.cs` + `AccountService.cs` oluşturuldu.
+- Hazır Identity UI yerine PatiCan temasına uyumlu kendi `AccountController` ve ViewModel/View katmanımız (`Kayit`, `Giris`, `Cikis`, `ErisimEngellendi`) DataAnnotations ve istemci tarafı unobtrusive validation ile yazıldı.
+- `_Layout.cshtml` gezinme çubuğu oturumdaki kullanıcının rolüne göre dinamik menü (`Admin Paneli` / `Veteriner Paneli` / `Hayvanlarım`, `Randevularım`), rol rozeti ve CSRF korumalı POST `Çıkış` butonu gösterecek şekilde güncellendi.
+- `tests/VetKlinik.Tests/AccountVeRolTests.cs` içinde 4 yeni xUnit testi (kayıtta otomatik `Uye` rolü, mükerrer e-posta reddi, 3 rol + admin seed doğrulaması, `CurrentUserService` + `VeterinerId` okuması) eklendi.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/Models/Entities/AppUser.cs`, `Models/Roller.cs`
+- `src/VetKlinik.Web/Data/SeedData.cs`, `Data/Migrations/*_IdentityAlanlari.cs`, `Program.cs`
+- `src/VetKlinik.Web/Services/Sonuc.cs`, `ICurrentUserService.cs`, `CurrentUserService.cs`, `IAccountService.cs`, `AccountService.cs`
+- `src/VetKlinik.Web/ViewModels/Account/KayitViewModel.cs`, `GirisViewModel.cs`
+- `src/VetKlinik.Web/Controllers/AccountController.cs`
+- `src/VetKlinik.Web/Views/Account/Kayit.cshtml`, `Giris.cshtml`, `ErisimEngellendi.cshtml`
+- `src/VetKlinik.Web/Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css`
+- `tests/VetKlinik.Tests/AccountVeRolTests.cs`
+
+### Neden Böyle Tasarlandı?
+1. **Hazır Identity UI Yerine Özel `AccountController`:** Hazır Identity Razor Class Library sayfaları arka planda gizli kalır ve özelleştirmesi zordur. Kendi controller ve ViewModel'lerimizi yazmak hem PatiCan orman yeşili tasarım bütünlüğünü korur hem de sunumda her satırı açıkça anlatabilmemizi sağlar.
+2. **`ICurrentUserService` Soyutlaması:** Sahiplik kontrollerinde formdan veya URL'den gelen `sahipId` parametresine asla güvenilmez. Kimlik ve bağlı `VeterinerId` bilgisini `ICurrentUserService` üzerinden almak hem MVC hem REST API hem de MCP araçlarında aynı güvenli deseni kullanmamızı sağlar.
+3. **POST + Antiforgery ile Çıkış ve `Url.IsLocalUrl` Kontrolü:** Çıkış işleminin GET yerine POST + `[ValidateAntiForgeryToken]` olması CSRF saldırılarını, `ReturnUrl` için `Url.IsLocalUrl` kontrolü ise Open Redirect açığını engeller.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** `[Authorize(Roles = "Admin")]` gibi rol bazlı yetkilendirme ile sahiplik kontrolü arasındaki fark nedir?
+   **Cevap:** Rol bazlı yetkilendirme kullanıcının bir alana (ör. Admin paneline) genel erişim hakkı olup olmadığını kontrol eder. Sahiplik kontrolü ise aynı roldeki iki kullanıcıdan (ör. A üyesi ile B üyesi) birinin adres çubuğundaki `id`'yi değiştirerek diğerinin hayvanına veya randevusuna erişmesini engeller (`SahipId == mevcutKullaniciId`).
+2. **Soru:** İstemci tarafı (client-side) ve sunucu tarafı (server-side) doğrulamanın farkı nedir; tarayıcıda JavaScript kapatılırsa ne olur?
+   **Cevap:** İstemci tarafı doğrulama (`jquery-validation-unobtrusive`) formu sunucuya göndermeden önce anında kullanıcıya geri bildirim verir ve UX'i iyileştirir. JavaScript kapatıldığında veya doğrudan HTTP isteği atıldığında bu katman atlanabilir; bu yüzden sunucuda `ModelState.IsValid` ve servis iş kuralları her zaman ikinci ve zorunlu güvenlik duvarı olarak çalışır.
+3. **Soru:** `Program.cs` içinde `app.UseAuthentication()` neden `app.UseAuthorization()` öncesinde çağrılmalıdır?
+   **Cevap:** `UseAuthentication` gelen çerezden (veya ileride Bearer token'dan) kullanıcının kim olduğunu ve rollerini (`HttpContext.User`) çözer. `UseAuthorization` ise çözülen bu kimliğe bakarak `[Authorize]` kurallarını uygular; sıra ters olursa kullanıcı her zaman anonim görünür.

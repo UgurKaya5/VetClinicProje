@@ -330,7 +330,14 @@
                     </p>
                 </div>
                 <div class="col-lg-4 text-lg-end">
-                    <a href="#hizmetlerimiz" class="btn btn-pc-amber px-4 py-3">Hizmet Listesine Dön</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a href="#hizmetlerimiz" class="btn btn-pc-amber px-4 py-3">Hizmet Listesine Dön</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Kayit" class="btn btn-pc-amber px-4 py-3">Hemen Üye Ol</a>
+                    }
                 </div>
             </div>
         </div>

@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Erişim Engellendi";
+}
+
+<section class="pc-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <div class="bg-white border rounded-4 p-4 p-lg-5 text-center shadow-sm">
+                    <span class="pc-amber-chip mb-3">403 — Yetkisiz Erişim</span>
+                    <h1 class="h2 mb-3">Bu sayfaya erişim yetkiniz bulunmuyor</h1>
+                    <p class="text-secondary mb-4">
+                        Görüntülemek istediğiniz alan yalnızca yetkili roller için açıktır. Farklı bir hesapla devam
+                        etmek isterseniz çıkış yapıp tekrar giriş yapabilirsiniz.
+                    </p>
+                    <div class="d-flex justify-content-center gap-2 flex-wrap">
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-pc-primary">Ana Sayfaya Dön</a>
+                        @if (User.Identity?.IsAuthenticated != true)
+                        {
+                            <a asp-controller="Account" asp-action="Giris" class="btn btn-pc-outline">Giriş Yap</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

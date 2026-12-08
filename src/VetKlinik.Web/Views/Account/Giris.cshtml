@@ -1,0 +1,60 @@
+@model VetKlinik.Web.ViewModels.Account.GirisViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<section class="pc-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-9 col-xl-8">
+                <div class="pc-auth-shell row g-0 overflow-hidden">
+                    <div class="col-md-5 pc-auth-aside d-flex flex-column justify-content-between">
+                        <div>
+                            <span class="pc-board-pill mb-3">Hasta &amp; Hekim Portalı</span>
+                            <h1 class="h2 text-white mb-3">Tekrar hoş geldiniz.</h1>
+                            <p class="small opacity-75 mb-0">
+                                Üye, veteriner hekim veya yönetici hesabınızla oturum açarak size özel çalışma alanına geçin.
+                            </p>
+                        </div>
+                        <div class="small opacity-75 pt-4">
+                            PatiCan Veteriner Kliniği • Serdivan, Sakarya
+                        </div>
+                    </div>
+
+                    <div class="col-md-7 bg-white p-4 p-lg-5">
+                        <h2 class="h3 mb-1">Oturum Aç</h2>
+                        <p class="text-secondary small mb-4">Henüz hesabınız yok mu? <a asp-action="Kayit" class="fw-semibold">Hemen kayıt olun</a></p>
+
+                        <form asp-action="Giris" method="post" novalidate>
+                            <input type="hidden" asp-for="ReturnUrl" />
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                            <div class="mb-3">
+                                <label asp-for="Eposta" class="form-label fw-medium small"></label>
+                                <input asp-for="Eposta" class="form-control" placeholder="ornek@eposta.com" autocomplete="username" />
+                                <span asp-validation-for="Eposta" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Sifre" class="form-label fw-medium small"></label>
+                                <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
+                                <span asp-validation-for="Sifre" class="text-danger small"></span>
+                            </div>
+
+                            <div class="form-check mb-4">
+                                <input asp-for="BeniHatirla" class="form-check-input" />
+                                <label asp-for="BeniHatirla" class="form-check-label small text-secondary"></label>
+                            </div>
+
+                            <button type="submit" class="btn btn-pc-primary w-100">Giriş Yap</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
