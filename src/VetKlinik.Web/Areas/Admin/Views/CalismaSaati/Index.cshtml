@@ -1,0 +1,84 @@
+@model CalismaSaatleriFormViewModel
+@{
+    ViewData["Title"] = "Klinik Çalışma Saatleri";
+    ViewData["AltBaslik"] = "Haftanın 7 günü için klinik açılış, kapanış ve tatil ayarları";
+}
+
+<div class="pc-admin-card overflow-hidden">
+    <form asp-action="Index" method="post" novalidate>
+        <div class="p-3 p-md-4 border-bottom">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3" role="alert"></div>
+            <p class="small text-secondary mb-0">
+                Açık olan her gün için kapanış saati açılış saatinden büyük olmalıdır. Hekim müsaitlikleri ve randevu
+                aralıkları bu saatlerin içinde kalır.
+            </p>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table pc-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Gün</th>
+                        <th>Açılış Saati</th>
+                        <th>Kapanış Saati</th>
+                        <th>Kapalı Günü</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Gunler.Count; i++)
+                    {
+                        var kapali = Model.Gunler[i].KapaliMi;
+                        <tr data-gun-satir class="@(kapali ? "table-light" : "")">
+                            <td class="fw-semibold">
+                                @Model.Gunler[i].GunAdi
+                                <input type="hidden" asp-for="Gunler[i].Id" />
+                                <input type="hidden" asp-for="Gunler[i].Gun" />
+                                <input type="hidden" asp-for="Gunler[i].GunAdi" />
+                            </td>
+                            <td style="max-width: 180px;">
+                                <input type="time"
+                                       class="form-control form-control-sm pc-saat-input @(kapali ? "opacity-50" : "")"
+                                       name="Gunler[@i].Acilis"
+                                       value="@Model.Gunler[i].Acilis.ToString("HH:mm")" />
+                            </td>
+                            <td style="max-width: 180px;">
+                                <input type="time"
+                                       class="form-control form-control-sm pc-saat-input @(kapali ? "opacity-50" : "")"
+                                       name="Gunler[@i].Kapanis"
+                                       value="@Model.Gunler[i].Kapanis.ToString("HH:mm")" />
+                            </td>
+                            <td>
+                                <div class="form-check form-switch mb-0">
+                                    <input asp-for="Gunler[i].KapaliMi" class="form-check-input pc-kapali-toggle" />
+                                    <label asp-for="Gunler[i].KapaliMi" class="form-check-label small">Kapalı</label>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="p-3 p-md-4 border-top bg-light d-flex justify-content-end gap-2">
+            <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-pc-outline">Panoya Dön</a>
+            <button type="submit" class="btn btn-pc-primary">Çalışma Saatlerini Kaydet</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            document.querySelectorAll('.pc-kapali-toggle').forEach(function (toggle) {
+                toggle.addEventListener('change', function () {
+                    var row = toggle.closest('tr');
+                    if (!row) return;
+                    row.classList.toggle('table-light', toggle.checked);
+                    row.querySelectorAll('.pc-saat-input').forEach(function (inp) {
+                        inp.classList.toggle('opacity-50', toggle.checked);
+                    });
+                });
+            });
+        })();
+    </script>
+}

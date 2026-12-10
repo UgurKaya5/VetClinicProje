@@ -1,0 +1,119 @@
+@model AdminPanoViewModel
+@{
+    ViewData["Title"] = "Yönetim Panosu";
+    ViewData["AltBaslik"] = "PatiCan Veteriner Kliniği günlük özet ve genel durum";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="pc-kpi-card">
+            <div class="pc-kpi-num">@Model.HekimSayisi</div>
+            <div class="pc-kpi-label">Kayıtlı Veteriner Hekim</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="pc-kpi-card">
+            <div class="pc-kpi-num">@Model.UyeSayisi</div>
+            <div class="pc-kpi-label">Kayıtlı Üye</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="pc-kpi-card">
+            <div class="pc-kpi-num">@Model.EvcilHayvanSayisi</div>
+            <div class="pc-kpi-label">Evcil Hayvan</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="pc-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="pc-kpi-num">@Model.BekleyenRandevuSayisi</div>
+                @if (Model.BekleyenRandevuSayisi > 0)
+                {
+                    <span class="pc-amber-chip">Onay Bekliyor</span>
+                }
+            </div>
+            <div class="pc-kpi-label">Bekleyen Randevu</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="pc-admin-card overflow-hidden">
+            <div class="p-3 p-md-4 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h5 mb-0">Bugünün Randevuları</h2>
+                    <div class="small text-secondary">@DateTime.Today.ToString("dd MMMM yyyy, dddd")</div>
+                </div>
+                <span class="pc-duration-badge">@Model.BugununRandevulari.Count kayıt</span>
+            </div>
+
+            @if (Model.BugununRandevulari.Count == 0)
+            {
+                <div class="p-5 text-center text-secondary">
+                    <p class="mb-1 fw-medium text-dark">Bugün için planlanmış randevu bulunmuyor.</p>
+                    <p class="small mb-0">Yeni randevular oluşturulduğunda bu listede saat sırasıyla görünecektir.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table pc-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Saat</th>
+                                <th>Hayvan / Sahip</th>
+                                <th>Hekim</th>
+                                <th>Hizmet</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.BugununRandevulari)
+                            {
+                                var rozetSinif = r.Durum switch
+                                {
+                                    RandevuDurumu.Onaylandi => "bg-success-subtle text-success-emphasis",
+                                    RandevuDurumu.Bekliyor => "bg-warning-subtle text-warning-emphasis",
+                                    RandevuDurumu.Tamamlandi => "bg-primary-subtle text-primary-emphasis",
+                                    RandevuDurumu.Reddedildi => "bg-danger-subtle text-danger-emphasis",
+                                    _ => "bg-secondary-subtle text-secondary-emphasis"
+                                };
+                                <tr>
+                                    <td class="fw-semibold text-nowrap">@r.Baslangic.ToString("HH:mm") – @r.Bitis.ToString("HH:mm")</td>
+                                    <td>
+                                        <div class="fw-medium">@r.HayvanAdi</div>
+                                        <div class="small text-secondary">@r.SahipAdi</div>
+                                    </td>
+                                    <td>@r.VeterinerAdi</td>
+                                    <td>@r.HizmetAdi</td>
+                                    <td><span class="badge rounded-pill @rozetSinif">@r.Durum</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="pc-admin-card p-4">
+            <h2 class="h5 mb-3">Hızlı Klinik Ayarları</h2>
+            <p class="small text-secondary mb-3">
+                Şu anda sistemde <strong>@Model.AktifHizmetSayisi aktif hizmet</strong> tanımlı.
+            </p>
+            <div class="d-grid gap-2">
+                <a asp-area="Admin" asp-controller="Hizmet" asp-action="Olustur" class="btn btn-pc-primary btn-sm py-2">
+                    + Yeni Hizmet Ekle
+                </a>
+                <a asp-area="Admin" asp-controller="UzmanlikAlani" asp-action="Olustur" class="btn btn-pc-outline btn-sm py-2">
+                    + Yeni Uzmanlık Alanı
+                </a>
+                <a asp-area="Admin" asp-controller="CalismaSaati" asp-action="Index" class="btn btn-pc-outline btn-sm py-2">
+                    Klinik Çalışma Saatlerini Düzenle
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

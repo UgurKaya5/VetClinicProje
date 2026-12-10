@@ -109,3 +109,41 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** İstemci tarafı doğrulama (`jquery-validation-unobtrusive`) formu sunucuya göndermeden önce anında kullanıcıya geri bildirim verir ve UX'i iyileştirir. JavaScript kapatıldığında veya doğrudan HTTP isteği atıldığında bu katman atlanabilir; bu yüzden sunucuda `ModelState.IsValid` ve servis iş kuralları her zaman ikinci ve zorunlu güvenlik duvarı olarak çalışır.
 3. **Soru:** `Program.cs` içinde `app.UseAuthentication()` neden `app.UseAuthorization()` öncesinde çağrılmalıdır?
    **Cevap:** `UseAuthentication` gelen çerezden (veya ileride Bearer token'dan) kullanıcının kim olduğunu ve rollerini (`HttpContext.User`) çözer. `UseAuthorization` ise çözülen bu kimliğe bakarak `[Authorize]` kurallarını uygular; sıra ters olursa kullanıcı her zaman anonim görünür.
+
+---
+
+## Faz 4 — Admin Paneli: Pano, Hizmet, Uzmanlık Alanı ve Klinik Çalışma Saatleri
+
+### Ne Yapıldı?
+- `Areas/Admin/` alanı oluşturuldu ve tüm controller'lar `[Area("Admin")]` ile `[Authorize(Roles = Roller.Admin)]` öznitelikleriyle korundu.
+- PatiCan orman yeşili tasarım sistemine uyumlu, sabit sol yan menülü ve mobil uyumlu `_AdminLayout.cshtml` tasarlandı (`wwwroot/css/site.css` içinde `.pc-admin-*` sınıflarıyla).
+- **Admin Pano (`AdminPanoService` + `Areas/Admin/Controllers/HomeController.cs`):** Hekim, üye, evcil hayvan, bekleyen randevu sayıları ile bugünün randevularını saat sırasıyla gösteren pano oluşturuldu.
+- **Hizmet CRUD (`HizmetService` + `HizmetController`):**
+  - İş kuralları yalnızca `HizmetService` içinde uygulandı: `SureDakika` 15'in katı ve 15–480 aralığında olmalı, `Ucret > 0` olmalı, aynı isimde mükerrer hizmet engellenmeli.
+  - Randevusu olan bir hizmet silinmek istendiğinde veritabanından silinmek yerine `Aktif = false` (pasife) alınır ve kullanıcıya `TempData` ile gerekçesi bildirilir; randevusu yoksa onay sonrası kalıcı silinir.
+- **Uzmanlık Alanı CRUD (`UzmanlikAlaniService` + `UzmanlikAlaniController`):** Mükerrer ad kontrolü, silme onay sayfası ve `TempData` uyarılarıyla tam CRUD eklendi.
+- **Klinik Çalışma Saatleri (`CalismaSaatiService` + `CalismaSaatiController`):** Pazartesi–Pazar sırasıyla 7 satırlık tek form oluşturuldu; açık günlerde `Kapanis > Acilis` kontrolü servis katmanında doğrulandı.
+- Ana sayfadaki canlı testte fark edilen ufak yer tutucu metinleri (`*(Faz 5...)*` ve üyelik CTA metni) temizlendi.
+- `tests/VetKlinik.Tests/AdminServisTests.cs` ile hizmet süresi/ücret/pasife alma, uzmanlık mükerrerlik ve çalışma saati doğrulamaları için 9 yeni xUnit test senaryosu eklendi.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/ViewModels/Admin/AdminViewModels.cs`
+- `src/VetKlinik.Web/Services/IAdminServisleri.cs`, `AdminPanoService.cs`, `HizmetService.cs`, `UzmanlikAlaniService.cs`, `CalismaSaatiService.cs`
+- `src/VetKlinik.Web/Areas/Admin/Controllers/HomeController.cs`, `HizmetController.cs`, `UzmanlikAlaniController.cs`, `CalismaSaatiController.cs`
+- `src/VetKlinik.Web/Areas/Admin/Views/Shared/_AdminLayout.cshtml`, `_ViewStart.cshtml`, `_ViewImports.cshtml`
+- `src/VetKlinik.Web/Areas/Admin/Views/{Home,Hizmet,UzmanlikAlani,CalismaSaati}/*.cshtml`
+- `src/VetKlinik.Web/Program.cs`, `wwwroot/css/site.css`, `Views/Home/Index.cshtml`
+- `tests/VetKlinik.Tests/AdminServisTests.cs`
+
+### Neden Böyle Tasarlandı?
+1. **Ayrı `Areas/Admin` ve `_AdminLayout`:** Yönetim ekranlarının rota, yetkilendirme ve yerleşimini (yan menülü çalışma alanı) üye arayüzünden ayırır; tüm Admin URL'leri temiz biçimde `/Admin/...` altında toplanır.
+2. **İnce Controller + Servis Katmanı:** `HizmetController` veya `CalismaSaatiController` içinde hiçbir `SureDakika % 15` veya `Kapanis > Acilis` kuralı yazılmadı; tüm kurallar servislerde ve `Sonuc<T>` dönüş tipiyle yönetildiği için birim testlerle doğrudan doğrulanabiliyor.
+3. **Randevulu Hizmette "Silme Yerine Pasife Alma" + Onay Sayfası:** GET silme onay sayfası hem kazara silmeyi önler hem de randevu sayısına göre kullanıcıyı önceden bilgilendirir; POST işleminde `HizmetService` veritabanı bütünlüğünü koruyarak `Aktif = false` uygular.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** Bir üye giriş yapıp adres çubuğuna doğrudan `/Admin/Hizmet` yazarsa ne olur?
+   **Cevap:** `HizmetController` üzerinde `[Authorize(Roles = Roller.Admin)]` özniteliği olduğu için ASP.NET Core yetkilendirme ara katmanı erişimi engeller ve kullanıcıyı `/Account/ErisimEngellendi` (HTTP 403) sayfasına yönlendirir; hiç giriş yapmamışsa `/Account/Giris` sayfasına yönlendirilir.
+2. **Soru:** Randevusu olan bir hizmeti silmek istediğinizde sistem neden silmeyip pasife alıyor ve bunu kullanıcıya nasıl bildiriyorsunuz?
+   **Cevap:** `Randevu` tablosunda `HizmetId` yabancı anahtarı `DeleteBehavior.Restrict` ile korunur; geçmiş randevu ve ciro raporlarının bozulmaması için kayıt silinmez, `Aktif = false` yapılır. `HizmetService.SilVeyaPasifeAlAsync` metodu `HizmetSilmeSonucu(PasifeAlindi: true, Mesaj)` döner, controller da bu mesajı `TempData["BilgiMesaji"]` ile yönlendirme sonrasında ekranda gösterir.
+3. **Soru:** Neden `TempData` kullandınız, `ViewBag` veya `ViewData` neden yeterli olmazdı?
+   **Cevap:** Post-Redirect-Get (PRG) deseninde POST işleminden sonra `RedirectToAction(nameof(Index))` ile yeni bir HTTP GET isteği yapılır. `ViewBag` ve `ViewData` yalnızca tek istek boyunca yaşar ve yönlendirmede kaybolur; `TempData` ise bir sonraki isteğe kadar mesajı saklayıp okunduktan sonra temizler.

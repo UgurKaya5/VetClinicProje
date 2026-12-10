@@ -31,6 +31,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IAdminPanoService, AdminPanoService>();
+builder.Services.AddScoped<IHizmetService, HizmetService>();
+builder.Services.AddScoped<IUzmanlikAlaniService, UzmanlikAlaniService>();
+builder.Services.AddScoped<ICalismaSaatiService, CalismaSaatiService>();
 
 builder.Services.AddControllersWithViews();
 

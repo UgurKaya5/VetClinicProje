@@ -1,0 +1,132 @@
+@{
+    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — PatiCan Yönetim Paneli</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="pc-admin-body">
+    <div class="pc-admin-wrapper">
+        <aside class="pc-admin-sidebar d-flex flex-column" id="pcAdminSidebar">
+            <div class="pc-admin-brand">
+                <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="d-flex align-items-center gap-2 text-decoration-none">
+                    <span class="pc-brand-mark" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="8" cy="7.5" r="1.7" />
+                            <circle cx="12" cy="5.8" r="1.8" />
+                            <circle cx="16" cy="7.5" r="1.7" />
+                            <circle cx="18.2" cy="11.2" r="1.45" />
+                            <path d="M12 10.6c-3.1 0-5.4 2.3-5.4 4.8 0 1.8 1.3 3.1 3.1 3.1 1 0 1.7-.4 2.3-.4s1.3.4 2.3.4c1.8 0 3.1-1.3 3.1-3.1 0-2.5-2.3-4.8-5.4-4.8Z" />
+                        </svg>
+                    </span>
+                    <span>
+                        <span class="d-block pc-display text-white fw-semibold lh-1">PatiCan</span>
+                        <span class="d-block pc-admin-sub">Yönetim Paneli</span>
+                    </span>
+                </a>
+            </div>
+
+            <nav class="pc-admin-nav flex-grow-1" aria-label="Admin menüsü">
+                <div class="pc-admin-group-title">Genel</div>
+                <a class="pc-admin-link @(aktifController == "Home" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Home" asp-action="Index">
+                    Pano &amp; Özet
+                </a>
+
+                <div class="pc-admin-group-title mt-3">Klinik Ayarları</div>
+                <a class="pc-admin-link @(aktifController == "Hizmet" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Hizmet" asp-action="Index">
+                    Hizmetler
+                </a>
+                <a class="pc-admin-link @(aktifController == "UzmanlikAlani" ? "active" : "")"
+                   asp-area="Admin" asp-controller="UzmanlikAlani" asp-action="Index">
+                    Uzmanlık Alanları
+                </a>
+                <a class="pc-admin-link @(aktifController == "CalismaSaati" ? "active" : "")"
+                   asp-area="Admin" asp-controller="CalismaSaati" asp-action="Index">
+                    Çalışma Saatleri
+                </a>
+            </nav>
+
+            <div class="pc-admin-footer">
+                <div class="small text-white-50 mb-2 text-truncate">@User.Identity?.Name</div>
+                <div class="d-flex gap-2">
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-light flex-grow-1">Siteye Dön</a>
+                    <form asp-area="" asp-controller="Account" asp-action="Cikis" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-pc-amber">Çıkış</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <div class="pc-admin-main">
+            <header class="pc-admin-topbar">
+                <div class="d-flex align-items-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <button class="btn btn-pc-outline btn-sm d-lg-none" type="button" id="pcSidebarToggle" aria-label="Menüyü aç/kapat">
+                            Menü
+                        </button>
+                        <div>
+                            <h1 class="h4 mb-0">@ViewData["Title"]</h1>
+                            @if (ViewData["AltBaslik"] is string altBaslik)
+                            {
+                                <div class="small text-secondary">@altBaslik</div>
+                            }
+                        </div>
+                    </div>
+                    <span class="pc-role-pill">Admin</span>
+                </div>
+            </header>
+
+            <main class="pc-admin-content">
+                @if (TempData["BasariMesaji"] is string basari)
+                {
+                    <div class="alert alert-success alert-dismissible fade show pc-alert-bar mb-4" role="alert">
+                        @basari
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                    </div>
+                }
+                @if (TempData["BilgiMesaji"] is string bilgi)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show pc-alert-bar mb-4" role="alert">
+                        @bilgi
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                    </div>
+                }
+                @if (TempData["HataMesaji"] is string hata)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show pc-alert-bar mb-4" role="alert">
+                        @hata
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            var btn = document.getElementById('pcSidebarToggle');
+            var sidebar = document.getElementById('pcAdminSidebar');
+            if (btn && sidebar) {
+                btn.addEventListener('click', function () {
+                    sidebar.classList.toggle('open');
+                });
+            }
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

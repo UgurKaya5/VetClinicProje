@@ -1,0 +1,24 @@
+@model UzmanlikAlaniListeViewModel
+@{
+    ViewData["Title"] = "Uzmanlık Alanını Sil";
+    ViewData["AltBaslik"] = "Silme işlemini onaylayın";
+}
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="pc-admin-card p-4">
+            <h2 class="h5 mb-3">@Model.Ad</h2>
+            <p class="small text-secondary mb-3">
+                Bu uzmanlık alanına şu an <strong>@Model.VeterinerSayisi hekim</strong> bağlıdır.
+            </p>
+            <div class="alert alert-danger small">
+                Bu uzmanlık alanını silmek istediğinizden emin misiniz? İşlem geri alınamaz.
+            </div>
+            <form asp-action="SilOnay" method="post" class="d-flex gap-2">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                <a asp-action="Index" class="btn btn-pc-outline">Vazgeç</a>
+            </form>
+        </div>
+    </div>
+</div>
