@@ -1,0 +1,44 @@
+@model VeterinerListeSatiriViewModel
+@{
+    ViewData["Title"] = Model.RandevuSayisi > 0 ? "Hekimi Pasife Al" : "Hekimi Sil";
+    ViewData["AltBaslik"] = "İşlemi tamamlamadan önce bilgileri kontrol edin";
+}
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="pc-admin-card p-4">
+            <h2 class="h5 mb-1">@Model.AdSoyad</h2>
+            <p class="small text-secondary mb-3">@Model.Unvan</p>
+
+            <dl class="row small mb-4">
+                <dt class="col-sm-4 text-secondary">Bağlı Hesap</dt>
+                <dd class="col-sm-8">@(Model.HesapEposta ?? "Yok")</dd>
+
+                <dt class="col-sm-4 text-secondary">Bağlı Randevu</dt>
+                <dd class="col-sm-8">@Model.RandevuSayisi kayıt</dd>
+            </dl>
+
+            @if (Model.RandevuSayisi > 0)
+            {
+                <div class="alert alert-warning small">
+                    Bu hekime bağlı <strong>@Model.RandevuSayisi randevu</strong> bulunduğu için kayıt silinmeyecek,
+                    bunun yerine <strong>pasife alınacaktır</strong>.
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-danger small">
+                    Bu veteriner hekim kaydı kalıcı olarak silinecektir. Bu işlem geri alınamaz.
+                </div>
+            }
+
+            <form asp-action="SilOnay" method="post" class="d-flex gap-2">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-danger">
+                    @(Model.RandevuSayisi > 0 ? "Evet, Pasife Al" : "Evet, Kalıcı Olarak Sil")
+                </button>
+                <a asp-action="Index" class="btn btn-pc-outline">Vazgeç</a>
+            </form>
+        </div>
+    </div>
+</div>

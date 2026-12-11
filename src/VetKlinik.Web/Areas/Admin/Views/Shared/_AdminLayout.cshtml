@@ -42,6 +42,10 @@
                 </a>
 
                 <div class="pc-admin-group-title mt-3">Klinik Ayarları</div>
+                <a class="pc-admin-link @(aktifController == "Veteriner" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Veteriner" asp-action="Index">
+                    Veteriner Hekimler
+                </a>
                 <a class="pc-admin-link @(aktifController == "Hizmet" ? "active" : "")"
                    asp-area="Admin" asp-controller="Hizmet" asp-action="Index">
                     Hizmetler

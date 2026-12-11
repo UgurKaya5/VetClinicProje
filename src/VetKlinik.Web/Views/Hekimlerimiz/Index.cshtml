@@ -1,0 +1,101 @@
+@model List<VetKlinik.Web.ViewModels.HekimKartViewModel>
+@{
+    ViewData["Title"] = "Hekimlerimiz";
+}
+
+<section class="pc-section pc-section-muted border-top-0">
+    <div class="container">
+        <div class="row align-items-end g-3">
+            <div class="col-lg-8">
+                <span class="pc-eyebrow mb-2">Veteriner Kadromuz</span>
+                <h1 class="display-5 fw-semibold mb-2">Hekimlerimiz</h1>
+                <p class="text-secondary mb-0">
+                    PatiCan Veteriner Kliniği'nde aktif olarak görev yapan uzman hekimlerimizi, uzmanlık alanlarını
+                    ve sundukları hizmetleri inceleyebilirsiniz.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <span class="pc-duration-badge">@Model.Count aktif hekim</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pc-section">
+    <div class="container">
+        @if (Model.Count == 0)
+        {
+            <div class="bg-white border rounded-4 p-5 text-center">
+                <h2 class="h4 mb-2">Hekim kadromuz güncelleniyor</h2>
+                <p class="text-secondary mb-4">
+                    Şu anda listelenecek aktif veteriner hekim kaydı bulunmuyor. Kısa süre içinde hekim profil bilgileri burada yer alacaktır.
+                </p>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-pc-outline">Ana Sayfaya Dön</a>
+            </div>
+        }
+        else
+        {
+            var avatarSiniflari = new[] { "", "alt", "warm" };
+            <div class="row g-4">
+                @for (var i = 0; i < Model.Count; i++)
+                {
+                    var hekim = Model[i];
+                    var avatarSinif = avatarSiniflari[i % avatarSiniflari.Length];
+                    <div class="col-md-6 col-lg-4">
+                        <article class="pc-vet-card">
+                            <div class="pc-vet-header">
+                                <span class="pc-vet-avatar @avatarSinif">@hekim.BasHarfler</span>
+                                <div>
+                                    <h2 class="h5 mb-0">@hekim.AdSoyad</h2>
+                                    <span class="small text-secondary">@hekim.Unvan</span>
+                                </div>
+                            </div>
+                            <div class="p-4 d-flex flex-column flex-grow-1 gap-3">
+                                <div>
+                                    <div class="small fw-semibold text-secondary mb-2">Uzmanlık Alanları</div>
+                                    @if (hekim.Uzmanliklar.Count == 0)
+                                    {
+                                        <span class="small text-secondary">Genel Veteriner Hekimlik</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var u in hekim.Uzmanliklar)
+                                            {
+                                                <span class="pc-skill-tag">@u</span>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="flex-grow-1">
+                                    <div class="small fw-semibold text-secondary mb-2">Verdiği Hizmetler</div>
+                                    @if (hekim.Hizmetler.Count == 0)
+                                    {
+                                        <span class="small text-secondary">Hizmet bilgisi yakında eklenecek.</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var h in hekim.Hizmetler)
+                                            {
+                                                <span class="pc-duration-badge">@h</span>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+
+                                @if (hekim.CalismaGunleri.Count > 0)
+                                {
+                                    <div class="pt-3 border-top small text-secondary">
+                                        <strong class="text-dark">Çalışma Günleri:</strong> @string.Join(", ", hekim.CalismaGunleri)
+                                    </div>
+                                }
+                            </div>
+                        </article>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

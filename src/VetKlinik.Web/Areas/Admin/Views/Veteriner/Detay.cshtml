@@ -1,0 +1,170 @@
+@model VeterinerDetayViewModel
+@{
+    ViewData["Title"] = Model.AdSoyad;
+    ViewData["AltBaslik"] = $"{Model.Unvan} — profil ve haftalık müsaitlik yönetimi";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <a asp-action="Index" class="btn btn-sm btn-pc-outline">← Tüm Hekimler</a>
+    <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-sm btn-pc-primary">Hekim Bilgilerini Düzenle</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="pc-admin-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h2 class="h5 mb-1">@Model.AdSoyad</h2>
+                    <div class="small text-secondary">@Model.Unvan</div>
+                </div>
+                @if (Model.Aktif)
+                {
+                    <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Aktif</span>
+                }
+                else
+                {
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Pasif</span>
+                }
+            </div>
+
+            <dl class="row small mb-3">
+                <dt class="col-4 text-secondary">Telefon</dt>
+                <dd class="col-8">@(Model.Telefon ?? "—")</dd>
+
+                <dt class="col-4 text-secondary">Hesap</dt>
+                <dd class="col-8">@(Model.HesapEposta ?? "Bağlı hesap yok")</dd>
+            </dl>
+
+            <div class="mb-3">
+                <div class="small fw-semibold text-secondary mb-2">Uzmanlık Alanları</div>
+                @if (Model.Uzmanliklar.Count == 0)
+                {
+                    <div class="small text-secondary">Atanmış uzmanlık yok.</div>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var u in Model.Uzmanliklar)
+                        {
+                            <span class="pc-skill-tag">@u</span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div>
+                <div class="small fw-semibold text-secondary mb-2">Verdiği Hizmetler</div>
+                @if (Model.Hizmetler.Count == 0)
+                {
+                    <div class="small text-secondary">Atanmış hizmet yok.</div>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var h in Model.Hizmetler)
+                        {
+                            <span class="pc-duration-badge">@h</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="pc-admin-card p-4">
+            <h3 class="h6 mb-3">Klinik Çalışma Saatleri (Referans)</h3>
+            <ul class="list-unstyled small mb-0 d-grid gap-2">
+                @foreach (var g in Model.KlinikSaatleri)
+                {
+                    <li class="d-flex justify-content-between border-bottom pb-1">
+                        <span>@g.GunAdi</span>
+                        @if (g.KapaliMi)
+                        {
+                            <span class="text-danger">Kapalı</span>
+                        }
+                        else
+                        {
+                            <span class="fw-medium">@g.Acilis.ToString("HH:mm") – @g.Kapanis.ToString("HH:mm")</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="pc-admin-card p-4 mb-4">
+            <h2 class="h5 mb-1">Yeni Müsaitlik Aralığı Ekle</h2>
+            <p class="small text-secondary mb-3">
+                Müsaitlik saatleri klinik çalışma saatleri içinde olmalı, kapalı günlere eklenmemeli ve aynı gün çakışmamalıdır.
+            </p>
+
+            <form asp-action="MusaitlikEkle" method="post" class="row g-3 align-items-end">
+                <input type="hidden" name="VeterinerId" value="@Model.Id" />
+                <div class="col-sm-4">
+                    <label for="Gun" class="form-label small fw-medium">Gün</label>
+                    <select id="Gun" name="Gun" class="form-select form-select-sm">
+                        @foreach (var g in Model.KlinikSaatleri)
+                        {
+                            <option value="@g.Gun">@g.GunAdi @(g.KapaliMi ? "(Kapalı)" : "")</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <label for="Baslangic" class="form-label small fw-medium">Başlangıç</label>
+                    <input id="Baslangic" name="Baslangic" type="time" value="09:00" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-sm-3">
+                    <label for="Bitis" class="form-label small fw-medium">Bitiş</label>
+                    <input id="Bitis" name="Bitis" type="time" value="17:00" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-sm-2 d-grid">
+                    <button type="submit" class="btn btn-pc-primary btn-sm">Ekle</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="pc-admin-card overflow-hidden">
+            <div class="p-3 p-md-4 border-bottom d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0">Tanımlı Müsaitlik Aralıkları</h2>
+                <span class="pc-duration-badge">@Model.Musaitlikler.Count aralık</span>
+            </div>
+
+            @if (Model.Musaitlikler.Count == 0)
+            {
+                <div class="p-4 text-center text-secondary small">
+                    Bu hekim için henüz müsaitlik aralığı tanımlanmamış.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table pc-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Gün</th>
+                                <th>Saat Aralığı</th>
+                                <th class="text-end">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in Model.Musaitlikler)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@m.GunAdi</td>
+                                    <td>@m.Baslangic.ToString("HH:mm") – @m.Bitis.ToString("HH:mm")</td>
+                                    <td class="text-end">
+                                        <form asp-action="MusaitlikSil" method="post" class="d-inline">
+                                            <input type="hidden" name="veterinerId" value="@Model.Id" />
+                                            <input type="hidden" name="musaitlikId" value="@m.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Kaldır</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

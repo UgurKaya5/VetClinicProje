@@ -147,3 +147,47 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** `Randevu` tablosunda `HizmetId` yabancı anahtarı `DeleteBehavior.Restrict` ile korunur; geçmiş randevu ve ciro raporlarının bozulmaması için kayıt silinmez, `Aktif = false` yapılır. `HizmetService.SilVeyaPasifeAlAsync` metodu `HizmetSilmeSonucu(PasifeAlindi: true, Mesaj)` döner, controller da bu mesajı `TempData["BilgiMesaji"]` ile yönlendirme sonrasında ekranda gösterir.
 3. **Soru:** Neden `TempData` kullandınız, `ViewBag` veya `ViewData` neden yeterli olmazdı?
    **Cevap:** Post-Redirect-Get (PRG) deseninde POST işleminden sonra `RedirectToAction(nameof(Index))` ile yeni bir HTTP GET isteği yapılır. `ViewBag` ve `ViewData` yalnızca tek istek boyunca yaşar ve yönlendirmede kaybolur; `TempData` ise bir sonraki isteğe kadar mesajı saklayıp okunduktan sonra temizler.
+
+---
+
+## Faz 5 — Veteriner Yönetimi, Müsaitlik Kuralları ve Herkese Açık Hekimlerimiz Sayfası
+
+### Ne Yapıldı?
+- `IVeterinerService` ve `VeterinerService` oluşturuldu; tüm veteriner CRUD, hizmet/uzmanlık çoktan-çoğa (N-N) atamaları, isteğe bağlı `Veteriner` rolünde kullanıcı hesabı oluşturma/bağlama ve müsaitlik çakışma kuralları yalnızca bu servis içine konuldu.
+- **Admin Veteriner Yönetimi (`Areas/Admin/Controllers/VeterinerController.cs` + Views):**
+  - Ekleme ve düzenleme formlarında hizmetler ve uzmanlık alanları onay kutusu (`checkbox`) ile seçilir.
+  - Oluşturma ekranında isteğe bağlı e-posta + geçici şifre girildiğinde `AppUser` oluşturulur, `Veteriner` rolü atanır ve `Veteriner.KullaniciId` bağlanır.
+  - Randevusu olan veteriner silinmez, `Aktif = false` (pasife) alınır ve kullanıcıya bildirilir.
+  - Hekim detay sayfasında (`Detay.cshtml`) haftalık klinik saatleri referansıyla gün + başlangıç + bitiş müsaitlik ekleme/kaldırma arayüzü eklendi.
+  - Admin yan menüsüne ve Pano hızlı işlemlerine **Veteriner Hekimler** bağlantısı eklendi.
+- **Müsaitlik İş Kuralları (`VeterinerService.MusaitlikEkleAsync`):**
+  - Bitiş saati başlangıçtan büyük olmalı.
+  - Kliniğin kapalı olduğu güne müsaitlik eklenemez.
+  - Müsaitlik aralığı o günün klinik açılış–kapanış saatleri dışına çıkamaz.
+  - Aynı gün hekimin mevcut aralıklarıyla kesişemez (`yeniBaslangic < mevcutBitis && yeniBitis > mevcutBaslangic`); uç uca bitişik aralıklar çakışma sayılmaz.
+- **Herkese Açık Sayfalar:**
+  - `Controllers/HekimlerimizController.cs` ve `Views/Hekimlerimiz/Index.cshtml` eklendi (ad soyad, unvan, uzmanlıklar, aktif hizmetler ve çalışma günleri).
+  - `HomeController.Index` ve `Views/Home/Index.cshtml` artık sabit yer tutucular yerine doğrudan veritabanındaki klinik çalışma saatleri, aktif hizmetler ve aktif hekimlerle beslenir hale getirildi.
+- `tests/VetKlinik.Tests/VeterinerVeMusaitlikTests.cs` ile müsaitlik kuralları (kapalı gün, klinik saati dışı, çakışma/bitişik aralık), isteğe bağlı hesap bağlama ve pasife alma için 5 yeni xUnit testi eklendi.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/ViewModels/Admin/VeterinerViewModels.cs`, `ViewModels/PublicViewModels.cs`
+- `src/VetKlinik.Web/Services/IVeterinerService.cs`, `VeterinerService.cs`
+- `src/VetKlinik.Web/Areas/Admin/Controllers/VeterinerController.cs` ve `Areas/Admin/Views/Veteriner/{Index,Olustur,Duzenle,Detay,Sil}.cshtml`
+- `src/VetKlinik.Web/Areas/Admin/Views/Shared/_AdminLayout.cshtml`, `Areas/Admin/Views/Home/Index.cshtml`
+- `src/VetKlinik.Web/Controllers/HekimlerimizController.cs`, `Views/Hekimlerimiz/Index.cshtml`
+- `src/VetKlinik.Web/Controllers/HomeController.cs`, `Views/Home/Index.cshtml`, `Views/Shared/_Layout.cshtml`, `Program.cs`
+- `tests/VetKlinik.Tests/VeterinerVeMusaitlikTests.cs`, `HomeControllerTests.cs`
+
+### Neden Böyle Tasarlandı?
+1. **Tek Çakışma Formülü (`yeniBaslangic < mevcutBitis && yeniBitis > mevcutBaslangic`):** İki yarı açık aralık `[A, B)` ve `[C, D)` yalnızca `A < D && B > C` ise kesişir. Böylece `09:00–12:00` ve `12:00–17:00` gibi öğle arası bitişik vardiyalar çakışma sayılmadan temizce tanımlanabilir.
+2. **İsteğe Bağlı Kullanıcı Hesabı Bağlama:** Klinikte henüz portala giriş yapmayacak hekimler hesapsız tanımlanabilirken, panel kullanacak hekimler tek formda `Veteriner` rolünde hesapla oluşturulup `KullaniciId` ile bağlanır.
+3. **Ana Sayfa ve Hekimlerimiz İçin Ortak `VeterinerService` Okuması:** `AsNoTracking()` ile süzülen aktif kayıtlar doğrudan ViewModel'e dönüştürülür; böylece Admin panelinde yapılan her hizmet/hekim/saat güncellemesi ana sayfaya ve `/Hekimlerimiz` sayfasına anında yansır.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** Bir veterinerin aynı gün `09:00–12:00` ve `12:00–17:00` şeklinde iki müsaitlik aralığı neden çakışma olarak reddedilmiyor?
+   **Cevap:** Çakışma kontrolünde `<=` yerine kesin eşitsizlik (`yeniBaslangic < mevcutBitis && yeniBitis > mevcutBaslangic`) kullanılır. `12:00 < 12:00` ifadesi `false` olduğu için uç uca bitişik aralıklar kesişmez ve kabul edilir; ama `11:30–14:00` gibi 30 dakikalık kesişim `11:30 < 12:00 && 14:00 > 09:00` olduğundan reddedilir.
+2. **Soru:** Veteriner ile Hizmet arasındaki çoktan-çoğa (N-N) ilişki düzenleme formunda nasıl güncelleniyor?
+   **Cevap:** `VeterinerService.GuncelleAsync` içinde veteriner kaydı `Include(v => v.Hizmetler)` ile çekilir, seçilen `SeciliHizmetIdleri` veritabanından getirilir; `veteriner.Hizmetler.Clear()` sonrasında yeni seçilenler eklenip `SaveChangesAsync()` çağrılır. EF Core ara tablo (`VeterinerHizmetler`) satırlarını otomatik senkronize eder.
+3. **Soru:** Veteriner oluştururken e-posta ve geçici şifre girildiğinde güvenlik açısından kullanıcıya hangi rol atanıyor ve profil nasıl eşleşiyor?
+   **Cevap:** `UserManager.CreateAsync` ile `AppUser` oluşturulur, yalnızca `Roller.Veteriner` rolü atanır (`Admin` değil) ve oluşturulan `AppUser.Id` değeri `Veteriner.KullaniciId` sütununa kaydedilir. İleride hekim giriş yaptığında `ICurrentUserService.VeterinerIdGetirAsync()` bu bağlantıdan yalnızca o hekimin kendi randevularını getirir.

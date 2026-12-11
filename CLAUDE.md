@@ -30,6 +30,18 @@ Tema: Orman Yeşili (`#1B4332`) + Sıcak Keten (`#FAF8F4`) + Kehribar Vurgu (`#C
 - Her public servis metoduna kısa XML yorum.
 - Tasarım: Standart/kalıp Bootstrap görünümü yerine PatiCan Veteriner Kliniği'ne özgü orman yeşili + sıcak keten tasarım sistemi (`wwwroot/css/site.css` CSS değişkenleri, Fraunces + Plus Jakarta Sans tipografi, düzenli boşluklar, sade mikro etkileşimler) korunur.
 
+## Sadelik ve YAGNI İlkeleri (Ponytail Tarzı)
+- **Öncelik kuralı:** Yukarıdaki `Mimari kurallar` (servis katmanı, `Sonuc<T>`, `Dtos/`, `ICurrentUserService`, iki taraflı doğrulama ve xUnit testleri) her zaman önceliklidir; sadelik adına bu katmanlar atlanmaz.
+- **Gereksiz soyutlama yok:** Ödevde istenmeyen ek katmanlar (Generic Repository, UnitOfWork, MediatR, AutoMapper vb.) eklenmez; EF Core + servis sınıfları doğrudan ve sade kullanılır.
+- **Standart kütüphane önceliği:** Harici NuGet/JS paketi eklemeden önce `.NET 10`, EF Core, Bootstrap 5 ve jQuery'nin yerleşik özellikleri tercih edilir.
+- **Tekrarı önle ve minimal diff üret:** Projede mevcut olan CSS sınıfları, yardımcılar ve modeller yeniden kullanılır; her fazda yalnızca o fazın gerektirdiği en yalın, sunumda satır satır açıklanabilir kod yazılır.
+
+## Görsel Tasarım Disiplini (Taste Skill Tarzı)
+- **Klişe AI/şablon yasağı:** Varsayılan Bootstrap mavi/mor gradyanları, ağır gölgeler, birbirinin aynısı kalıp kart dizileri ve basmakalıp pazarlama metinleri kullanılmaz.
+- **Renk ve yüzey disiplini:** Tüm yeni ekranlar `wwwroot/css/site.css` içindeki PatiCan tasarım token'larını kullanır (orman yeşili `#1B4332`, sıcak keten `#FAF8F4`/`#F2EDE4`, kehribar vurgu `#C57B32`, ince `1px` kenarlıklar).
+- **Tipografi ve boşluk:** Başlıklarda `Fraunces`, gövde/form/tablolarda `Plus Jakarta Sans` kullanılır; sıkışık yerleşim yerine bilinçli boşluklar, net hiyerarşi ve açıklayıcı boş durum (*empty state*) mesajları verilir.
+- **Responsive ve tutarlılık:** Tüm tablolar `.table-responsive`, formlar anlaşılır etiket + Türkçe doğrulama geri bildirimi ile mobil ve masaüstünde taşmasız çalışır.
+
 ## Güvenlik
 - Depoya parola, token veya API anahtarı koyma. `appsettings.Development.json`'da sır olmaz.
 - Admin seed: `b201210073@sakarya.edu.tr` / `sau`. Bu yüzden Identity şifre kuralları gevşetildi (`RequiredLength = 3`, rakam/büyük harf/özel karakter zorunlu değil).

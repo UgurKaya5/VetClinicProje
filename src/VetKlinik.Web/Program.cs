@@ -35,6 +35,7 @@ builder.Services.AddScoped<IAdminPanoService, AdminPanoService>();
 builder.Services.AddScoped<IHizmetService, HizmetService>();
 builder.Services.AddScoped<IUzmanlikAlaniService, UzmanlikAlaniService>();
 builder.Services.AddScoped<ICalismaSaatiService, CalismaSaatiService>();
+builder.Services.AddScoped<IVeterinerService, VeterinerService>();
 
 builder.Services.AddControllersWithViews();
 

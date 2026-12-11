@@ -60,7 +60,7 @@
                             <a class="nav-link pc-nav-link" href="/#hizmetlerimiz">Hizmetlerimiz</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link pc-nav-link" href="/#hekimlerimiz">Hekimlerimiz</a>
+                            <a class="nav-link pc-nav-link" asp-area="" asp-controller="Hekimlerimiz" asp-action="Index">Hekimlerimiz</a>
                         </li>
                         @if (User.IsInRole(Roller.Admin))
                         {
@@ -163,7 +163,7 @@
                     <ul class="list-unstyled d-grid gap-2 small mb-0">
                         <li><a asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
                         <li><a href="/#hizmetlerimiz">Hizmetlerimiz</a></li>
-                        <li><a href="/#hekimlerimiz">Hekimlerimiz</a></li>
+                        <li><a asp-area="" asp-controller="Hekimlerimiz" asp-action="Index">Hekimlerimiz</a></li>
                         <li><a asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik Politikası</a></li>
                     </ul>
                 </div>

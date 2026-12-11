@@ -1,0 +1,103 @@
+@model VeterinerFormViewModel
+@{
+    ViewData["Title"] = "Yeni Veteriner Hekim";
+    ViewData["AltBaslik"] = "Hekim profili, verdiği hizmetler, uzmanlık alanları ve isteğe bağlı giriş hesabı";
+}
+
+<div class="row">
+    <div class="col-lg-9">
+        <div class="pc-admin-card p-4">
+            <form asp-action="Olustur" method="post" novalidate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="AdSoyad" class="form-label fw-medium small"></label>
+                        <input asp-for="AdSoyad" class="form-control" placeholder="Örn. Dr. Ayşe Karahan" />
+                        <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Unvan" class="form-label fw-medium small"></label>
+                        <input asp-for="Unvan" class="form-control" placeholder="Örn. İç Hastalıkları Uzmanı" />
+                        <span asp-validation-for="Unvan" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4 align-items-center">
+                    <div class="col-md-6">
+                        <label asp-for="Telefon" class="form-label fw-medium small"></label>
+                        <input asp-for="Telefon" class="form-control" placeholder="05xx xxx xx xx" />
+                        <span asp-validation-for="Telefon" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6 pt-md-4">
+                        <div class="form-check form-switch">
+                            <input asp-for="Aktif" class="form-check-input" />
+                            <label asp-for="Aktif" class="form-check-label small fw-medium"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 bg-light h-100">
+                            <div class="fw-semibold small mb-2">Uzmanlık Alanları</div>
+                            @foreach (var u in Model.TumUzmanliklar)
+                            {
+                                var secili = Model.SeciliUzmanlikIdleri.Contains(u.Id);
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" name="SeciliUzmanlikIdleri"
+                                           value="@u.Id" id="uzm_@u.Id" @(secili ? "checked" : "") />
+                                    <label class="form-check-label small" for="uzm_@u.Id">@u.Ad</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 bg-light h-100">
+                            <div class="fw-semibold small mb-2">Verdiği Hizmetler</div>
+                            @foreach (var h in Model.TumHizmetler)
+                            {
+                                var secili = Model.SeciliHizmetIdleri.Contains(h.Id);
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri"
+                                           value="@h.Id" id="hzm_@h.Id" @(secili ? "checked" : "") />
+                                    <label class="form-check-label small" for="hzm_@h.Id">
+                                        @h.Ad @if (!h.Aktif) { <span class="text-secondary">(Pasif)</span> }
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border rounded-3 p-3 mb-4" style="background-color: var(--pc-sage-100);">
+                    <div class="fw-semibold small mb-1">İsteğe Bağlı Veteriner Paneli Hesabı</div>
+                    <p class="small text-secondary mb-3">
+                        E-posta ve geçici şifre girerseniz hekim için otomatik <strong>Veteriner</strong> rolünde kullanıcı hesabı açılır ve bu profile bağlanır.
+                    </p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="HesapEposta" class="form-label fw-medium small"></label>
+                            <input asp-for="HesapEposta" class="form-control bg-white" placeholder="hekim@paticanvet.example" autocomplete="off" />
+                            <span asp-validation-for="HesapEposta" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="GeciciSifre" class="form-label fw-medium small"></label>
+                            <input asp-for="GeciciSifre" class="form-control bg-white" autocomplete="new-password" />
+                            <span asp-validation-for="GeciciSifre" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-pc-primary">Hekimi Kaydet</button>
+                    <a asp-action="Index" class="btn btn-pc-outline">İptal</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

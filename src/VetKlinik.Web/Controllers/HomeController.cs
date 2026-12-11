@@ -1,14 +1,23 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using VetKlinik.Web.Models;
+using VetKlinik.Web.Services;
 
 namespace VetKlinik.Web.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
+    private readonly IVeterinerService _veterinerService;
+
+    public HomeController(IVeterinerService veterinerService)
     {
-        return View();
+        _veterinerService = veterinerService;
+    }
+
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var model = await _veterinerService.AnaSayfaVerisiGetirAsync(cancellationToken);
+        return View(model);
     }
 
     public IActionResult Privacy()
