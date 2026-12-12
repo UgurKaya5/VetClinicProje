@@ -748,3 +748,69 @@ h1, h2, h3, .pc-display {
     padding: 1rem 1.1rem;
   }
 }
+
+/* Evcil hayvan fotoğrafları ve detay sekmeleri */
+.pc-pet-avatar-img {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  object-fit: cover;
+  border: 2px solid var(--pc-white);
+  box-shadow: var(--pc-shadow-soft);
+  flex-shrink: 0;
+}
+
+.pc-pet-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--pc-border);
+  flex-shrink: 0;
+}
+
+.pc-pet-photo-lg {
+  width: 180px;
+  height: 180px;
+  border-radius: var(--pc-radius-lg);
+  object-fit: cover;
+  border: 3px solid var(--pc-sage-100);
+  box-shadow: var(--pc-shadow-soft);
+}
+
+.pc-pet-placeholder-lg {
+  width: 160px;
+  height: 160px;
+  border-radius: var(--pc-radius-lg);
+  background: linear-gradient(145deg, var(--pc-forest-800), var(--pc-forest-600));
+  color: var(--pc-linen-50);
+  font-family: var(--pc-font-display);
+  font-size: 3rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pc-tabs {
+  border-bottom: 1px solid var(--pc-border);
+}
+
+.pc-tabs .nav-link {
+  color: var(--pc-ink-700);
+  font-weight: 600;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.7rem 1.15rem;
+}
+
+.pc-tabs .nav-link:hover {
+  color: var(--pc-forest-800);
+  border-color: transparent;
+}
+
+.pc-tabs .nav-link.active {
+  color: var(--pc-forest-900);
+  background-color: transparent;
+  border-bottom: 2px solid var(--pc-forest-800);
+}

@@ -1,0 +1,253 @@
+@model VetKlinik.Web.ViewModels.EvcilHayvanDetayViewModel
+@using VetKlinik.Web.Models.Entities
+@{
+    var donusAdresi = Context.Request.Path + Context.Request.QueryString;
+    var aktifSekme = Context.Request.Query["sekme"].ToString();
+    if (string.IsNullOrWhiteSpace(aktifSekme))
+    {
+        aktifSekme = "bilgiler";
+    }
+}
+
+<ul class="nav nav-tabs pc-tabs mb-4" id="hayvanDetayTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(aktifSekme == "bilgiler" ? "active" : "")"
+                id="tab-bilgiler" data-bs-toggle="tab" data-bs-target="#pane-bilgiler"
+                type="button" role="tab">
+            Bilgiler
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(aktifSekme == "asilar" ? "active" : "")"
+                id="tab-asilar" data-bs-toggle="tab" data-bs-target="#pane-asilar"
+                type="button" role="tab">
+            Aşılar
+            <span class="badge rounded-pill bg-success-subtle text-success-emphasis ms-1">@Model.AsiTakvimi.Gecmis.Count</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(aktifSekme == "randevular" ? "active" : "")"
+                id="tab-randevular" data-bs-toggle="tab" data-bs-target="#pane-randevular"
+                type="button" role="tab">
+            Randevular
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1">@Model.Randevular.Count</span>
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade @(aktifSekme == "bilgiler" ? "show active" : "")" id="pane-bilgiler" role="tabpanel">
+        <div class="pc-admin-card p-4">
+            <div class="row g-4 align-items-center">
+                <div class="col-md-4 col-lg-3 text-center">
+                    @if (!string.IsNullOrWhiteSpace(Model.FotografYolu))
+                    {
+                        <img src="@Model.FotografYolu" alt="@Model.Ad" class="pc-pet-photo-lg" />
+                    }
+                    else
+                    {
+                        <div class="pc-pet-placeholder-lg mx-auto">
+                            <span>@Model.Ad[..Math.Min(2, Model.Ad.Length)].ToUpperInvariant()</span>
+                        </div>
+                    }
+                </div>
+                <div class="col-md-8 col-lg-9">
+                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                        <span class="pc-duration-badge">@Model.Tur</span>
+                        <span class="pc-skill-tag">@Model.Irk</span>
+                    </div>
+                    <h2 class="h3 mb-3">@Model.Ad</h2>
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-3 text-secondary">Doğum Tarihi</dt>
+                        <dd class="col-sm-9">@Model.DogumTarihi.ToString("dd.MM.yyyy")</dd>
+
+                        <dt class="col-sm-3 text-secondary">Kilo</dt>
+                        <dd class="col-sm-9">@Model.Kilo.ToString("N2") kg</dd>
+
+                        <dt class="col-sm-3 text-secondary">Sahip</dt>
+                        <dd class="col-sm-9">@Model.SahipAdi @if (!string.IsNullOrWhiteSpace(Model.SahipEposta)) { <span class="text-secondary">(@Model.SahipEposta)</span> }</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade @(aktifSekme == "asilar" ? "show active" : "")" id="pane-asilar" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+                <h2 class="h5 mb-0">Aşı Takvimi ve Geçmişi</h2>
+                <div class="small text-secondary">30 gün içinde yaklaşan dozlar kehribar, süresi geçmişler kırmızı rozetle vurgulanır.</div>
+            </div>
+            @if (Model.AsiDuzenleyebilirMi)
+            {
+                <a asp-area="" asp-controller="Asi" asp-action="Ekle"
+                   asp-route-hayvanId="@Model.Id"
+                   asp-route-returnUrl="@donusAdresi"
+                   class="btn btn-pc-primary btn-sm px-3 py-2">
+                    + Aşı Kaydı Ekle
+                </a>
+            }
+        </div>
+
+        @if (Model.AsiTakvimi.Yaklasan.Count > 0)
+        {
+            <div class="pc-admin-card p-3 p-md-4 mb-4" style="background-color: var(--pc-sage-100);">
+                <div class="small fw-bold text-uppercase text-secondary mb-2">Yaklaşan Aşı Dozları</div>
+                <div class="row g-2">
+                    @foreach (var y in Model.AsiTakvimi.Yaklasan)
+                    {
+                        <div class="col-md-6">
+                            <div class="bg-white border rounded-3 p-3 d-flex justify-content-between align-items-center @(y.YaklasiyorMu ? "border-warning" : "")">
+                                <div>
+                                    <div class="fw-semibold">@y.AsiAdi</div>
+                                    <div class="small text-secondary">Sonraki doz: <strong>@y.SonrakiDozTarihi?.ToString("dd.MM.yyyy")</strong></div>
+                                </div>
+                                @if (y.YaklasiyorMu)
+                                {
+                                    <span class="pc-amber-chip">30 Gün İçinde</span>
+                                }
+                                else
+                                {
+                                    <span class="pc-duration-badge">Planlı</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="pc-admin-card overflow-hidden">
+            @if (Model.AsiTakvimi.Gecmis.Count == 0)
+            {
+                <div class="p-5 text-center text-secondary">
+                    <p class="mb-1 fw-medium text-dark">Henüz aşı kaydı bulunmuyor.</p>
+                    <p class="small mb-0">Veteriner hekiminiz veya klinik yöneticisi uygulanan aşıları buraya işlediğinde takvim otomatik oluşur.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table pc-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Aşı Adı</th>
+                                <th>Yapıldığı Tarih</th>
+                                <th>Sonraki Doz</th>
+                                <th>Durum</th>
+                                <th>Not</th>
+                                @if (Model.AsiDuzenleyebilirMi)
+                                {
+                                    <th class="text-end">İşlemler</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var asi in Model.AsiTakvimi.Gecmis)
+                            {
+                                var satirSinif = asi.SuresiGectiMi
+                                    ? "table-danger"
+                                    : asi.YaklasiyorMu
+                                        ? "table-warning"
+                                        : "";
+                                <tr class="@satirSinif">
+                                    <td class="fw-semibold">@asi.AsiAdi</td>
+                                    <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                                    <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "—")</td>
+                                    <td>
+                                        @if (asi.SuresiGectiMi)
+                                        {
+                                            <span class="badge rounded-pill bg-danger">Süresi Geçti</span>
+                                        }
+                                        else if (asi.YaklasiyorMu)
+                                        {
+                                            <span class="badge rounded-pill bg-warning text-dark">Yaklaşıyor</span>
+                                        }
+                                        else if (asi.SonrakiDozTarihi.HasValue)
+                                        {
+                                            <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Güncel</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Tek Doz</span>
+                                        }
+                                    </td>
+                                    <td class="small text-secondary">@(asi.Not ?? "—")</td>
+                                    @if (Model.AsiDuzenleyebilirMi)
+                                    {
+                                        <td class="text-end text-nowrap">
+                                            <a asp-area="" asp-controller="Asi" asp-action="Duzenle"
+                                               asp-route-id="@asi.Id"
+                                               asp-route-returnUrl="@donusAdresi"
+                                               class="btn btn-sm btn-pc-outline">Düzenle</a>
+                                            <form asp-area="" asp-controller="Asi" asp-action="Sil" method="post" class="d-inline ms-1">
+                                                <input type="hidden" name="id" value="@asi.Id" />
+                                                <input type="hidden" name="returnUrl" value="@donusAdresi" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        onclick="return confirm('Bu aşı kaydını silmek istediğinize emin misiniz?');">Sil</button>
+                                            </form>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade @(aktifSekme == "randevular" ? "show active" : "")" id="pane-randevular" role="tabpanel">
+        <div class="pc-admin-card overflow-hidden">
+            @if (Model.Randevular.Count == 0)
+            {
+                <div class="p-5 text-center text-secondary">
+                    <p class="mb-1 fw-medium text-dark">Henüz randevu geçmişi bulunmuyor.</p>
+                    <p class="small mb-0">Randevu oluşturulduğunda geçmiş muayeneler ve hekim notları bu sekmede listelenecektir.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table pc-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Tarih &amp; Saat</th>
+                                <th>Hizmet</th>
+                                <th>Hekim</th>
+                                <th>Durum</th>
+                                <th>Muayene Notu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.Randevular)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-nowrap">@r.Baslangic.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@r.HizmetAdi</td>
+                                    <td>@r.VeterinerAdi</td>
+                                    <td><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@r.Durum</span></td>
+                                    <td class="small">
+                                        @if (!string.IsNullOrWhiteSpace(r.Tani))
+                                        {
+                                            <div><strong>Tanı:</strong> @r.Tani</div>
+                                            <div><strong>Tedavi:</strong> @r.Tedavi</div>
+                                            @if (!string.IsNullOrWhiteSpace(r.MuayeneNotlari))
+                                            {
+                                                <div class="text-secondary">@r.MuayeneNotlari</div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-secondary">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

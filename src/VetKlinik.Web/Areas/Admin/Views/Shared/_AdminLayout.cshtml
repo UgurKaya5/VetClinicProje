@@ -46,6 +46,10 @@
                    asp-area="Admin" asp-controller="Veteriner" asp-action="Index">
                     Veteriner Hekimler
                 </a>
+                <a class="pc-admin-link @(aktifController == "EvcilHayvan" ? "active" : "")"
+                   asp-area="Admin" asp-controller="EvcilHayvan" asp-action="Index">
+                    Evcil Hayvanlar
+                </a>
                 <a class="pc-admin-link @(aktifController == "Hizmet" ? "active" : "")"
                    asp-area="Admin" asp-controller="Hizmet" asp-action="Index">
                     Hizmetler

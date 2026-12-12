@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Models.Entities;
@@ -36,6 +38,8 @@ builder.Services.AddScoped<IHizmetService, HizmetService>();
 builder.Services.AddScoped<IUzmanlikAlaniService, UzmanlikAlaniService>();
 builder.Services.AddScoped<ICalismaSaatiService, CalismaSaatiService>();
 builder.Services.AddScoped<IVeterinerService, VeterinerService>();
+builder.Services.AddScoped<IAsiService, AsiService>();
+builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 
 builder.Services.AddControllersWithViews();
 
@@ -64,6 +68,20 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Türkçe tarih/metin biçimini korurken HTML5 <input type="number"> ile uyumlu nokta ondalık ayırıcısını kullan
+var trCulture = new CultureInfo("tr-TR");
+trCulture.NumberFormat.NumberDecimalSeparator = ".";
+trCulture.NumberFormat.NumberGroupSeparator = ",";
+trCulture.NumberFormat.CurrencyDecimalSeparator = ".";
+trCulture.NumberFormat.CurrencyGroupSeparator = ",";
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(trCulture),
+    SupportedCultures = [trCulture],
+    SupportedUICultures = [trCulture]
+});
+
 app.UseRouting();
 
 app.UseAuthentication();

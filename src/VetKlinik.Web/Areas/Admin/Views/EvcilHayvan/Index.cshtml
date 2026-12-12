@@ -1,0 +1,70 @@
+@model List<VetKlinik.Web.ViewModels.EvcilHayvanListeItemViewModel>
+@{
+    ViewData["Title"] = "Evcil Hayvanlar";
+    ViewData["AltBaslik"] = "Klinikte kayıtlı tüm hastalar, sahipleri, aşı ve randevu özetleri";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="small text-secondary">Toplam <strong>@Model.Count</strong> evcil hayvan kayıtlı</div>
+</div>
+
+<div class="pc-admin-card overflow-hidden">
+    @if (Model.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            Henüz üye tarafından eklenmiş evcil hayvan bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table pc-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Hayvan</th>
+                        <th>Sahip</th>
+                        <th>Doğum / Kilo</th>
+                        <th>Aşı / Randevu</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!string.IsNullOrWhiteSpace(item.FotografYolu))
+                                    {
+                                        <img src="@item.FotografYolu" alt="@item.Ad" class="pc-pet-thumb" />
+                                    }
+                                    <div>
+                                        <div class="fw-semibold">@item.Ad</div>
+                                        <div class="small text-secondary">@item.Tur • @item.Irk</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-medium">@item.SahipAdi</div>
+                                <div class="small text-secondary">@item.SahipEposta</div>
+                            </td>
+                            <td class="small">
+                                <div>@item.DogumTarihi.ToString("dd.MM.yyyy")</div>
+                                <div class="text-secondary">@item.Kilo.ToString("N2") kg</div>
+                            </td>
+                            <td class="small">
+                                <span class="pc-duration-badge">@item.AsiSayisi aşı</span>
+                                <span class="pc-skill-tag ms-1">@item.RandevuSayisi randevu</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Detay" asp-route-id="@item.Id" class="btn btn-sm btn-pc-primary">Detay &amp; Aşılar</a>
+                                <a asp-action="Duzenle" asp-route-id="@item.Id" class="btn btn-sm btn-pc-outline ms-1">Düzenle</a>
+                                <a asp-action="Sil" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger ms-1">Sil</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

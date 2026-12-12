@@ -1,0 +1,61 @@
+@model VetKlinik.Web.ViewModels.AsiFormViewModel
+@{
+    ViewData["Title"] = $"Aşı Kaydını Düzenle — {Model.HayvanAdi}";
+}
+
+<section class="pc-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="pc-admin-card p-4 p-md-5">
+                    <span class="pc-eyebrow mb-2">Aşı Takvimi</span>
+                    <h1 class="h3 mb-1">@Model.HayvanAdi — Aşı Kaydını Düzenle</h1>
+                    <p class="small text-secondary mb-4">Aşı bilgilerini veya sonraki doz tarihini güncelleyin.</p>
+
+                    <form asp-action="Duzenle" method="post" novalidate>
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="EvcilHayvanId" />
+                        <input type="hidden" asp-for="HayvanAdi" />
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="AsiAdi" class="form-label fw-medium small"></label>
+                            <input asp-for="AsiAdi" class="form-control" />
+                            <span asp-validation-for="AsiAdi" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label asp-for="YapildigiTarih" class="form-label fw-medium small"></label>
+                                <input asp-for="YapildigiTarih" class="form-control" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="YapildigiTarih" class="text-danger small"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="SonrakiDozTarihi" class="form-label fw-medium small"></label>
+                                <input asp-for="SonrakiDozTarihi" class="form-control" type="date" />
+                                <span asp-validation-for="SonrakiDozTarihi" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Not" class="form-label fw-medium small"></label>
+                            <textarea asp-for="Not" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Not" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-pc-primary">Güncelle</button>
+                            <a href="@(Url.IsLocalUrl(Model.ReturnUrl) ? Model.ReturnUrl : Url.Action("Detay", "EvcilHayvan", new { id = Model.EvcilHayvanId, sekme = "asilar" }))"
+                               class="btn btn-pc-outline">İptal</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -191,3 +191,70 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** `VeterinerService.GuncelleAsync` içinde veteriner kaydı `Include(v => v.Hizmetler)` ile çekilir, seçilen `SeciliHizmetIdleri` veritabanından getirilir; `veteriner.Hizmetler.Clear()` sonrasında yeni seçilenler eklenip `SaveChangesAsync()` çağrılır. EF Core ara tablo (`VeterinerHizmetler`) satırlarını otomatik senkronize eder.
 3. **Soru:** Veteriner oluştururken e-posta ve geçici şifre girildiğinde güvenlik açısından kullanıcıya hangi rol atanıyor ve profil nasıl eşleşiyor?
    **Cevap:** `UserManager.CreateAsync` ile `AppUser` oluşturulur, yalnızca `Roller.Veteriner` rolü atanır (`Admin` değil) ve oluşturulan `AppUser.Id` değeri `Veteriner.KullaniciId` sütununa kaydedilir. İleride hekim giriş yaptığında `ICurrentUserService.VeterinerIdGetirAsync()` bu bağlantıdan yalnızca o hekimin kendi randevularını getirir.
+
+---
+
+## Faz 6 — Evcil Hayvanlar, Fotoğraf Yükleme ve Sahiplik Kontrolü
+
+### Ne Yapıldı?
+- `IEvcilHayvanService` ve `EvcilHayvanService` oluşturuldu; üyenin tüm okuma/güncelleme/silme sorgularına zorunlu `SahipId == kullaniciId` filtresi uygulandı.
+- `EvcilHayvanFormViewModel` içinde güvenlik gereği `SahipId` alanı hiç tutulmadı; oluşturma sırasında sahip kimliği yalnızca `ICurrentUserService.KullaniciId` üzerinden atandı.
+- İsteğe bağlı fotoğraf yükleme desteği eklendi: yalnızca `.jpg`, `.jpeg`, `.png`, `.webp` ve en fazla `2 MB`; dosyalar `wwwroot/uploads/` altına GUID adıyla kaydedilir, fotoğraf değiştiğinde veya kayıt silindiğinde eski dosya diskten temizlenir.
+- İki taraflı doğrulama uygulandı: `DogumTarihi` gelecekte olamaz, `Kilo` `0.1–200` kg aralığında olmalı, `Tur` sabit izinli listeden seçilmelidir.
+- Üye için `Controllers/EvcilHayvanController.cs` ve PatiCan temasına uyumlu `Index`, `Olustur`, `Duzenle`, `Detay` (Bilgiler / Aşılar / Randevular sekmeli) ve `Sil` görünümleri eklendi; başkasının kaydı için servis `null` döner, controller `NotFound()` (HTTP 404) üretir.
+- Admin için `Areas/Admin/Controllers/EvcilHayvanController.cs` ve yan menü bağlantısıyla tüm hayvanların sahipleriyle listelenmesi, detayı, düzenlenmesi ve silinmesi eklendi.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/ViewModels/EvcilHayvanViewModels.cs`
+- `src/VetKlinik.Web/Services/IEvcilHayvanVeAsiServisleri.cs`, `EvcilHayvanService.cs`
+- `src/VetKlinik.Web/Controllers/EvcilHayvanController.cs` ve `Views/EvcilHayvan/{Index,Olustur,Duzenle,Detay,Sil}.cshtml`
+- `src/VetKlinik.Web/Views/Shared/_HayvanDetayIcerik.cshtml`
+- `src/VetKlinik.Web/Areas/Admin/Controllers/EvcilHayvanController.cs` ve `Areas/Admin/Views/EvcilHayvan/{Index,Detay,Duzenle,Sil}.cshtml`
+- `src/VetKlinik.Web/Areas/Admin/Views/Shared/_AdminLayout.cshtml`, `wwwroot/css/site.css`, `Program.cs`
+
+### Neden Böyle Tasarlandı?
+1. **IDOR Koruması (`SahipId == kullaniciId` + 404):** Üye adres çubuğunda `/EvcilHayvan/Detay/5` yerine başka bir `id` yazsa bile servis `SahipId == kullaniciId` ile süzer ve `null` döner. Controller 403 yerine 404 dönerek başka bir kaydın varlığını bile sızdırmaz.
+2. **GUID Dosya Adı ve Boyut/Uzantı Sınırı:** Kullanıcının gönderdiği orijinal dosya adına güvenilmez (path traversal veya isim çakışmasını önler). Sadece izinli görsel uzantıları ve 2 MB sınırı kabul edilerek disk güvenliği sağlanır.
+3. **Ortak `_HayvanDetayIcerik` Partial'ı:** Hem Üye hem Admin hayvan detay sayfası aynı 3 sekmeli görünümü paylaşır; tekrarlı Razor kodu yazılmaz.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** Bir üye tarayıcıdaki adres çubuğunda `id` değiştirerek başkasının hayvanını neden göremiyor; bu kontrol tam olarak nerede yapılıyor?
+   **Cevap:** `EvcilHayvanController` aktif kullanıcının kimliğini `ICurrentUserService.KullaniciId` üzerinden alıp `EvcilHayvanService`'e geçirir. `EvcilHayvanService` sorguyu `h.SahipId == kullaniciId` koşuluyla süzer; kayıt eşleşmezse `null` döner ve controller `NotFound()` (HTTP 404) yanıtı üretir.
+2. **Soru:** Neden `SahipId` değerini formda gizli `<input type="hidden">` olarak tutmadınız?
+   **Cevap:** Gizli form alanları tarayıcı geliştirici araçlarıyla kolayca değiştirilebilir. `SahipId`'yi ViewModel'e hiç koymayıp sunucuda oturumdaki `ICurrentUserService.KullaniciId`'den atamak bu manipülasyon riskini tamamen ortadan kaldırır.
+3. **Soru:** Yüklenen hayvan fotoğraflarını neden orijinal dosya adıyla değil GUID ile kaydediyorsunuz?
+   **Cevap:** İki farklı üye `kedi.jpg` yüklediğinde dosyaların birbirini ezmesini ve `../../` gibi zararlı dosya adlarıyla sunucuda istenmeyen dizinlere yazılmasını engellemek için her dosyaya benzersiz GUID adı verilir ve `wwwroot/uploads/` `.gitignore` ile depodan hariç tutulur.
+
+---
+
+## Faz 7 — Aşı Kayıtları ve Yaklaşan Aşı Takvimi
+
+### Ne Yapıldı?
+- `Dtos/AsiDtos.cs` altında API, MCP ve arayüzün paylaşacağı `AsiKaydiDto` ve `AsiTakvimiDto` (`Gecmis[]`, `Yaklasan[]`) record'ları oluşturuldu.
+- `IAsiService` ve `AsiService` eklendi:
+  - `TakvimGetirAsync(hayvanId, kullaniciId, adminMi, veterinerId)` → `Yaklasan` yalnızca `SonrakiDozTarihi >= bugun` ve tarihe göre artan sıralı; 30 gün içindeki dozlar `YaklasiyorMu = true`, tarihi geçmiş dozlar `SuresiGectiMi = true`.
+  - Yetki matrisi: Üye yalnızca kendi hayvanının takvimini görüntüler; Veteriner yalnızca kendisiyle randevusu olan hayvanları görüntüler ve aşı kaydı ekler/günceller/siler; Admin tüm hayvanları yönetir.
+  - Doğrulama kuralları: `YapildigiTarih` gelecekte olamaz; `SonrakiDozTarihi` girildiyse `SonrakiDozTarihi > YapildigiTarih` olmalıdır.
+- `Controllers/AsiController.cs` (`[Authorize(Roles = "Admin,Veteriner")]`) ve `Views/Asi/{Ekle,Duzenle}.cshtml` oluşturuldu.
+- Hayvan detay sayfasındaki **Aşılar** sekmesinde yaklaşan doz özet kartları, 30 gün içinde yaklaşanlar için kehribar vurgu ve süresi geçmişler için kırmızı `Süresi Geçti` rozeti eklendi.
+- `tests/VetKlinik.Tests/EvcilHayvanVeAsiTests.cs` ile sahiplik (IDOR), fotoğraf/validation, aşı takvimi ayrımı ve rol/randevu yetki testleri eklendi.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/Dtos/AsiDtos.cs`
+- `src/VetKlinik.Web/Services/AsiService.cs`
+- `src/VetKlinik.Web/Controllers/AsiController.cs`, `Views/Asi/{Ekle,Duzenle}.cshtml`
+- `src/VetKlinik.Web/Views/Shared/_HayvanDetayIcerik.cshtml`
+- `tests/VetKlinik.Tests/EvcilHayvanVeAsiTests.cs`
+
+### Neden Böyle Tasarlandı?
+1. **`AsiTakvimiDto` Record Kullanımı:** Faz 11'deki `GET /api/hayvanlar/{id}/asilar` REST API ucu ve Faz 12'deki `asi_takvimi` MCP aracı aynı `IAsiService.TakvimGetirAsync` metodunu ve aynı `AsiTakvimiDto` tipini doğrudan kullanabilecek; entity hiçbir katmanda dışarı sızmayacak.
+2. **Aşı Yazma Yetkisinin Veteriner (Randevulu) + Admin ile Sınırlandırılması:** Tıbbi aşı kayıtlarının bütünlüğü için üye kendi hayvanının aşı karnesini okuyabilir, ancak yeni aşı kaydı ekleme/güncelleme/silme yetkisi yalnızca Admin ve o hayvanla randevusu bulunan hekime verilir.
+3. **Referans Tarih Parametresi (`DateOnly? bugun = null`):** `AsiService` metotları isteğe bağlı referans tarih kabul eder; böylece birim testler günün tarihinden bağımsız, deterministik olarak 30 gün yaklaşma ve süre aşımı sınırlarını doğrulayabilir.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** `AsiService.TakvimGetirAsync` metodu `Gecmis` ve `Yaklasan` listelerini nasıl ayırıyor?
+   **Cevap:** `Gecmis` listesinde yapılan tüm aşılar `YapildigiTarih` azalan sırada döner. `Yaklasan` listesine ise `SonrakiDozTarihi` boş olmayan ve bugüne eşit veya büyük (`>= bugun`) kayıtlar alınır ve en yakın tarih en üstte olacak şekilde artan sırayla dizilir; 30 gün içinde kalanlar `YaklasiyorMu = true` olarak işaretlenir.
+2. **Soru:** Bir veteriner hekim sistemdeki herhangi bir hayvanın aşı kaydını görebilir veya ekleyebilir mi?
+   **Cevap:** Hayır. `AsiService` içindeki yetki kontrolü veteriner için `Randevular.AnyAsync(r => r.EvcilHayvanId == hayvanId && r.VeterinerId == veterinerId)` şartını arar. Yalnızca o hekimle randevusu olan hayvanlara erişilebilir.
+3. **Soru:** Neden `AsiKaydi` entity'si yerine `AsiKaydiDto` record'u döndünüz?
+   **Cevap:** Entity sınıfları veritabanı şemasına ve navigasyon özelliklerine (`EvcilHayvan`, `Sahip`) bağlıdır; doğrudan dışa açmak hem gereksiz/hassas alan sızıntısına hem de JSON döngü hatalarına yol açar. DTO record'u yalnızca gereken alanları ve hesaplanmış `SuresiGectiMi` / `YaklasiyorMu` bayraklarını güvenli biçimde taşır.

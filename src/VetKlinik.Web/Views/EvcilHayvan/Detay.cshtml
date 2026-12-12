@@ -1,0 +1,30 @@
+@model VetKlinik.Web.ViewModels.EvcilHayvanDetayViewModel
+@using VetKlinik.Web.Models
+@{
+    ViewData["Title"] = Model.Ad;
+}
+
+<section class="pc-section pc-section-muted border-top-0">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
+            <div>
+                <a asp-action="Index" class="small text-decoration-none d-inline-block mb-2">← Hayvanlarıma Dön</a>
+                <h1 class="display-6 fw-semibold mb-1">@Model.Ad</h1>
+                <p class="text-secondary mb-0">@Model.Tur • @Model.Irk • @Model.Kilo.ToString("N2") kg</p>
+            </div>
+            @if (User.IsInRole(Roller.Uye))
+            {
+                <div class="d-flex gap-2">
+                    <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-pc-outline btn-sm px-3 py-2">Düzenle</a>
+                    <a asp-action="Sil" asp-route-id="@Model.Id" class="btn btn-outline-danger btn-sm px-3 py-2">Sil</a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="pc-section">
+    <div class="container">
+        <partial name="_HayvanDetayIcerik" model="Model" />
+    </div>
+</section>

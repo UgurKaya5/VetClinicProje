@@ -53,7 +53,7 @@ public class HizmetFormViewModel
     public int SureDakika { get; set; } = 30;
 
     [Required(ErrorMessage = "Ücret alanı zorunludur.")]
-    [Range(typeof(decimal), "0.01", "1000000", ErrorMessage = "Ücret 0'dan büyük olmalıdır.")]
+    [Range(0.01, 1000000.0, ErrorMessage = "Ücret 0'dan büyük olmalıdır.")]
     [Display(Name = "Ücret (₺)")]
     public decimal Ucret { get; set; }
 

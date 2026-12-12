@@ -1,0 +1,21 @@
+@model VetKlinik.Web.ViewModels.EvcilHayvanFormViewModel
+@{
+    ViewData["Title"] = $"{Model.Ad} — Sil";
+    ViewData["AltBaslik"] = Model.SahipBilgisi is null ? "Silme onayı" : $"Sahip: {Model.SahipBilgisi}";
+}
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="pc-admin-card p-4">
+            <h2 class="h5 mb-2">@Model.Ad (@Model.Tur • @Model.Irk)</h2>
+            <div class="alert alert-danger small mb-4">
+                Bu evcil hayvan kaydı ve ona ait aşı kayıtları silinecektir. Bağlı randevu varsa silme engellenir.
+            </div>
+            <form asp-action="SilOnay" method="post" class="d-flex gap-2">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                <a asp-action="Index" class="btn btn-pc-outline">Vazgeç</a>
+            </form>
+        </div>
+    </div>
+</div>

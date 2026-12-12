@@ -1,0 +1,86 @@
+@model VetKlinik.Web.ViewModels.EvcilHayvanFormViewModel
+@using VetKlinik.Web.ViewModels
+@{
+    ViewData["Title"] = $"{Model.Ad} — Düzenle";
+}
+
+<section class="pc-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="mb-3">
+                    <a asp-action="Detay" asp-route-id="@Model.Id" class="small text-decoration-none">← Detaya Dön</a>
+                </div>
+                <div class="pc-admin-card p-4 p-md-5">
+                    <h1 class="h3 mb-1">@Model.Ad — Bilgileri Düzenle</h1>
+                    <p class="small text-secondary mb-4">Güncel kilo, ırk veya fotoğraf bilgisini buradan değiştirebilirsiniz.</p>
+
+                    <form asp-action="Duzenle" method="post" enctype="multipart/form-data" novalidate>
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="MevcutFotografYolu" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="Ad" class="form-label fw-medium small"></label>
+                                <input asp-for="Ad" class="form-control" />
+                                <span asp-validation-for="Ad" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Tur" class="form-label fw-medium small"></label>
+                                <select asp-for="Tur" class="form-select">
+                                    @foreach (var tur in HayvanTurleri.Liste)
+                                    {
+                                        <option value="@tur">@tur</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="Tur" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label asp-for="Irk" class="form-label fw-medium small"></label>
+                                <input asp-for="Irk" class="form-control" />
+                                <span asp-validation-for="Irk" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="DogumTarihi" class="form-label fw-medium small"></label>
+                                <input asp-for="DogumTarihi" class="form-control" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Kilo" class="form-label fw-medium small"></label>
+                                <input asp-for="Kilo" class="form-control" type="number" step="0.1" min="0.1" max="200" />
+                                <span asp-validation-for="Kilo" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.MevcutFotografYolu))
+                        {
+                            <div class="mb-3 d-flex align-items-center gap-3">
+                                <img src="@Model.MevcutFotografYolu" alt="@Model.Ad" class="pc-pet-avatar-img" />
+                                <span class="small text-secondary">Mevcut fotoğraf (yeni fotoğraf seçerseniz değiştirilir)</span>
+                            </div>
+                        }
+
+                        <div class="mb-4">
+                            <label asp-for="Fotograf" class="form-label fw-medium small"></label>
+                            <input asp-for="Fotograf" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp" />
+                            <span asp-validation-for="Fotograf" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-pc-primary">Değişiklikleri Kaydet</button>
+                            <a asp-action="Detay" asp-route-id="@Model.Id" class="btn btn-pc-outline">İptal</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
