@@ -258,3 +258,41 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** Hayır. `AsiService` içindeki yetki kontrolü veteriner için `Randevular.AnyAsync(r => r.EvcilHayvanId == hayvanId && r.VeterinerId == veterinerId)` şartını arar. Yalnızca o hekimle randevusu olan hayvanlara erişilebilir.
 3. **Soru:** Neden `AsiKaydi` entity'si yerine `AsiKaydiDto` record'u döndünüz?
    **Cevap:** Entity sınıfları veritabanı şemasına ve navigasyon özelliklerine (`EvcilHayvan`, `Sahip`) bağlıdır; doğrudan dışa açmak hem gereksiz/hassas alan sızıntısına hem de JSON döngü hatalarına yol açar. DTO record'u yalnızca gereken alanları ve hesaplanmış `SuresiGectiMi` / `YaklasiyorMu` bayraklarını güvenli biçimde taşır.
+
+
+---
+
+## Faz 8 — Randevu ve Müsaitlik Servisleri (Projenin Kalbi)
+
+### Ne Yapıldı?
+- MVC, REST API ve MCP katmanlarının tamamının ortak kullanacağı randevu DTO record'ları (`Dtos/RandevuDtos.cs`) eklendi: `HekimUygunSaatleriDto`, `GunlukMusaitlikDto`, `MuayeneNotuDto`, `RandevuDto`, `RandevuOlusturIstegi`, `RandevuGuncelleIstegi`, `MuayeneNotuIstegi`, `RandevuFiltreIstegi`.
+- `IMusaitlikService` ve `MusaitlikService` oluşturuldu:
+  - `UygunSaatlerAsync(hizmetId, tarih, veterinerId?, simdi?)` seçilen aktif hizmeti veren aktif hekimler için 15 dakikalık adımlarla hizmet süresinin tamamının sığdığı uygun saatleri hesaplar.
+  - Kapalı günleri, geçmiş tarih/saatleri, klinik çalışma saati dışını ve hekimin `Bekliyor` / `Onaylandi` randevularıyla kesişen slotları eler; bitişik müsaitlik aralıklarını birleştirir.
+  - `EnYakinBosSaatBulAsync(...)` çakışma durumunda aynı gün içindeki en yakın boş saati bularak kullanıcıya önerir.
+- `IRandevuService` ve `RandevuService` oluşturuldu:
+  - `OlusturAsync`: sahiplik kontrolü (`SahipId == kullaniciId`), aktif hizmet/hekim, hekimin hizmeti vermesi, 15 dk adım, geçmiş tarih/saat engeli, klinik çalışma saati, hekim müsaitliği, hekim çakışması (`[Baslangic, Bitis)` yarı açık aralığı + en yakın boş saat önerisi) ve aynı hayvanın çakışması kontrollerinin tamamını yapar. Randevuyu `Bekliyor` başlatır; `SureDakika` ve `Ucret` değerlerini o andaki hizmetten kopyalar.
+  - Durum geçişleri ve yetki kontrolü: `OnaylaAsync` (`Bekliyor` → `Onaylandi`), `ReddetAsync` (`Bekliyor` → `Reddedildi`, ret nedeni zorunlu), `IptalEtAsync` (üye sadece kendi hayvanının gelecekteki `Bekliyor`/`Onaylandi` randevusunu iptal eder), `TamamlaAsync` (başlangıcı geçmiş `Onaylandi` randevuyu 1-1 `MuayeneNotu` ile `Tamamlandi` yapar).
+  - Yönetici `GuncelleAsync` (çakışma kontrolünü kendi kaydı hariç yeniden çalıştırır), `SilAsync` ve rol/sahiplik süzmeli sorgu metotları (`DetayGetirAsync`, `UyeninRandevulariAsync`, `VeterinerinRandevulariAsync`, `AdminListeleAsync`) eklendi.
+- `Program.cs` içinde `IMusaitlikService` ve `IRandevuService` DI konteynerine kaydedildi.
+- `tests/VetKlinik.Tests/RandevuServisTests.cs` içinde SQLite in-memory üzerinde 10 kapsamlı xUnit testi yazıldı (slot hesabı, tam/kısmi çakışma + alternatif saat önerisi, art arda bitişik randevu, müsaitlik dışı/kapalı gün/geçmiş saat/15 dk adım dışı, hekimin vermediği/pasif hizmet, reddedilmiş/iptal randevu çakışmazlığı, aynı hayvan çakışması, başkasının hayvanına randevu engeli, tüm durum geçişleri ve Admin güncelleme/IDOR kontrolü).
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/Dtos/RandevuDtos.cs`
+- `src/VetKlinik.Web/Services/IMusaitlikService.cs`, `MusaitlikService.cs`
+- `src/VetKlinik.Web/Services/IRandevuService.cs`, `RandevuService.cs`
+- `src/VetKlinik.Web/Program.cs`
+- `tests/VetKlinik.Tests/RandevuServisTests.cs`
+
+### Neden Böyle Tasarlandı?
+1. **Tek İş Mantığı Kaynağı (DRY):** Faz 9'daki MVC randevu formu, Faz 10'daki veteriner/admin ekranları, Faz 11'deki REST API uçları ve Faz 12'deki MCP araçları aynı `IMusaitlikService` ve `IRandevuService` metotlarını çağıracak; çakışma, sahiplik veya durum geçiş kuralı hiçbir controller/araçta tekrar edilmeyecek.
+2. **Yarı Açık Aralık Çakışma Kuralı (`r.Baslangic < bitis && r.Bitis > baslangic`):** `[14:00, 14:30)` ile `[14:30, 15:00)` art arda bitişik randevular kesişmezken, 15 dakikalık herhangi bir örtüşme kesin olarak yakalanır ve yalnızca `Bekliyor` ile `Onaylandi` randevular dolu kabul edilir.
+3. **O Anki Hizmet Süresi ve Ücretinin Kopyalanması + Deterministik Saat (`DateTime? simdi`):** Hizmet ücreti veya süresi ileride güncellendiğinde geçmiş randevuların ve ciro raporlarının bozulmaması için `SureDakika` ve `Ucret` randevuya kopyalanır. İsteğe bağlı `simdi` parametresi sayesinde tüm birim testler sistem saatinden bağımsız her gün aynı sonucu verir.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** İki randevunun çakışıp çakışmadığını nasıl kontrol ediyorsunuz; `14:00–14:30` ile `14:30–15:00` neden çakışma sayılmıyor?
+   **Cevap:** Randevuları `[Baslangic, Bitis)` yarı açık aralığı olarak değerlendirip veritabanında `r.Baslangic < yeniBitis && r.Bitis > yeniBaslangic` koşuluyla sorguluyoruz. Bitişik randevuda `14:00 < 15:00` doğru olsa da `14:30 > 14:30` yanlış olduğu için çakışma çıkmaz; ama `14:15–14:45` gibi kısmi örtüşmede her iki taraf da doğru olur ve çakışma yakalanır.
+2. **Soru:** Reddedilen veya iptal edilen bir randevunun saatine başka biri neden tekrar randevu alabiliyor?
+   **Cevap:** Hem `MusaitlikService` hem `RandevuService` çakışma sorgularında yalnızca `Durum == Bekliyor || Durum == Onaylandi` kayıtlarını dolu kabul eder. `Reddedildi`, `IptalEdildi` veya `Tamamlandi` durumundaki kayıtlar takvim slotunu bloklamaz.
+3. **Soru:** Bir hizmetin ücreti gelecek hafta zamlanırsa geçen hafta alınan randevunun ücreti de değişir mi?
+   **Cevap:** Hayır. `RandevuService.OlusturAsync` randevuyu kaydederken o andaki `Hizmet.SureDakika` ve `Hizmet.Ucret` değerlerini `Randevu` satırına kopyalar. Böylece geçmiş randevu kayıtları ve ilerideki hizmet ciro raporları tarihsel olarak doğru kalır.

@@ -40,6 +40,8 @@ builder.Services.AddScoped<ICalismaSaatiService, CalismaSaatiService>();
 builder.Services.AddScoped<IVeterinerService, VeterinerService>();
 builder.Services.AddScoped<IAsiService, AsiService>();
 builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
+builder.Services.AddScoped<IMusaitlikService, MusaitlikService>();
+builder.Services.AddScoped<IRandevuService, RandevuService>();
 
 builder.Services.AddControllersWithViews();
 
