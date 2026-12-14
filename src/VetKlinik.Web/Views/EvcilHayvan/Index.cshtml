@@ -11,7 +11,10 @@
                 <h1 class="display-6 fw-semibold mb-1">Hayvanlarım</h1>
                 <p class="text-secondary mb-0">Kayıtlı dostlarınızın profilleri, aşı takvimleri ve muayene geçmişi.</p>
             </div>
-            <a asp-action="Olustur" class="btn btn-pc-primary">+ Yeni Hayvan Ekle</a>
+            <div class="d-flex gap-2 flex-wrap">
+                <a asp-controller="Randevu" asp-action="Al" class="btn btn-pc-outline">Randevu Al</a>
+                <a asp-action="Olustur" class="btn btn-pc-primary">+ Yeni Hayvan Ekle</a>
+            </div>
         </div>
     </div>
 </section>

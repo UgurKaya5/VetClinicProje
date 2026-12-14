@@ -1,0 +1,208 @@
+@model VetKlinik.Web.ViewModels.RandevuAlViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var bugunStr = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+}
+
+<section class="pc-section pc-section-muted border-top-0">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
+            <div>
+                <span class="pc-eyebrow mb-2">Çevrimiçi Randevu</span>
+                <h1 class="display-6 fw-semibold mb-1">Randevu Al</h1>
+                <p class="text-secondary mb-0">
+                    Dostunuzu, hizmeti ve günü seçin; hekimlerimizin gerçek boş 15 dakikalık saatlerini anlık görün.
+                </p>
+            </div>
+            <a asp-action="Index" class="btn btn-pc-outline">← Randevularım</a>
+        </div>
+    </div>
+</section>
+
+<section class="pc-section">
+    <div class="container">
+        @if (Model.Hayvanlar.Count == 0)
+        {
+            <div class="bg-white border rounded-4 p-5 text-center">
+                <h2 class="h4 mb-2">Randevu alabilmek için önce dostunuzu kaydedin</h2>
+                <p class="text-secondary mb-4">
+                    Hesabınızda henüz kayıtlı bir evcil hayvan bulunmuyor. Profilini oluşturduktan hemen sonra randevu alabilirsiniz.
+                </p>
+                <a asp-controller="EvcilHayvan" asp-action="Olustur" class="btn btn-pc-primary">+ İlk Hayvanımı Ekle</a>
+            </div>
+        }
+        else if (Model.Hizmetler.Count == 0)
+        {
+            <div class="bg-white border rounded-4 p-5 text-center">
+                <h2 class="h4 mb-2">Şu anda aktif hizmet bulunmuyor</h2>
+                <p class="text-secondary mb-0">
+                    Klinik hizmet listesi güncellendiğinde buradan çevrimiçi randevu oluşturabilirsiniz.
+                </p>
+            </div>
+        }
+        else
+        {
+            <form asp-action="Al" method="post" id="pcRandevuForm" novalidate>
+                <input type="hidden" asp-for="VeterinerId" id="VeterinerId" />
+                <input type="hidden" asp-for="Saat" id="Saat" />
+
+                <div class="row g-4 align-items-start">
+                    <div class="col-lg-8 d-grid gap-4">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4 mb-0" role="alert"></div>
+
+                        <div class="pc-booking-card">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <span class="pc-step-num mb-0">01</span>
+                                <div>
+                                    <h2 class="h5 mb-0">Dostunuz ve Hizmet Seçimi</h2>
+                                    <p class="small text-secondary mb-0">Randevu hangi evcil hayvanınız ve hangi klinik hizmeti için olacak?</p>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="EvcilHayvanId" class="form-label fw-semibold"></label>
+                                    <select asp-for="EvcilHayvanId" class="form-select" id="EvcilHayvanId">
+                                        <option value="">— Evcil hayvan seçiniz —</option>
+                                        @foreach (var h in Model.Hayvanlar)
+                                        {
+                                            <option value="@h.Id" data-ad="@h.Ad" data-tur="@h.Tur">@h.Ad (@h.Tur • @h.Irk)</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="HizmetId" class="form-label fw-semibold"></label>
+                                    <select asp-for="HizmetId" class="form-select" id="HizmetId">
+                                        <option value="">— Hizmet seçiniz —</option>
+                                        @foreach (var h in Model.Hizmetler)
+                                        {
+                                            <option value="@h.Id"
+                                                    data-ad="@h.Ad"
+                                                    data-sure="@h.SureDakika"
+                                                    data-ucret="@h.Ucret.ToString("N0")">
+                                                @h.Ad (@h.SureDakika dk • @h.Ucret.ToString("N0") ₺)
+                                            </option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pc-booking-card">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <span class="pc-step-num mb-0">02</span>
+                                <div>
+                                    <h2 class="h5 mb-0">Tarih, Hekim ve Uygun Saat</h2>
+                                    <p class="small text-secondary mb-0">
+                                        Seçtiğiniz hizmetin süresi dikkate alınarak yalnızca gerçekten boş saatler listelenir.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label asp-for="Tarih" class="form-label fw-semibold"></label>
+                                    <input asp-for="Tarih"
+                                           type="date"
+                                           min="@bugunStr"
+                                           value="@Model.Tarih.ToString("yyyy-MM-dd")"
+                                           class="form-control"
+                                           id="Tarih" />
+                                    <span asp-validation-for="Tarih" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6 d-flex align-items-end">
+                                    <div class="small text-secondary pb-2">
+                                        Çalışma günleri: <strong>Pzt – Cmt</strong> • Pazar günleri klinik kapalıdır.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="pcSlotUyari" class="alert alert-warning py-2 px-3 small d-none mb-3" role="alert"></div>
+                            <span asp-validation-for="VeterinerId" class="text-danger small d-block"></span>
+                            <span asp-validation-for="Saat" class="text-danger small d-block mb-2"></span>
+
+                            <div id="pcSlotAlani" class="pc-slot-container"
+                                 data-secili-vet="@Model.VeterinerId"
+                                 data-secili-saat="@Model.Saat">
+                                <div class="pc-slot-placeholder">
+                                    Uygun hekim ve saatleri görmek için önce bir <strong>hizmet</strong> ve <strong>tarih</strong> seçin.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pc-booking-card">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <span class="pc-step-num mb-0">03</span>
+                                <div>
+                                    <h2 class="h5 mb-0">Hekime Not <span class="text-secondary fw-normal small">(İsteğe bağlı)</span></h2>
+                                    <p class="small text-secondary mb-0">Belirtiler, hassasiyetler veya paylaşmak istediğiniz kısa bilgi.</p>
+                                </div>
+                            </div>
+
+                            <textarea asp-for="SahipNotu"
+                                      rows="3"
+                                      maxlength="500"
+                                      class="form-control"
+                                      placeholder="Örn: Son iki gündür iştahı biraz azaldı, kulak kontrolü de rica ediyorum."></textarea>
+                            <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <aside class="pc-clinic-board pc-summary-sticky" aria-label="Randevu Özeti">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="pc-board-pill">Randevu Özeti</span>
+                                <span class="pc-amber-chip">15 dk Adım</span>
+                            </div>
+
+                            <h2 class="h4 text-white mb-3">Seçim Detayları</h2>
+
+                            <div class="mb-3">
+                                <div class="pc-schedule-row">
+                                    <span class="opacity-75">Evcil Hayvan</span>
+                                    <strong id="pcOzetHayvan" class="text-end">Seçilmedi</strong>
+                                </div>
+                                <div class="pc-schedule-row">
+                                    <span class="opacity-75">Hizmet</span>
+                                    <strong id="pcOzetHizmet" class="text-end">Seçilmedi</strong>
+                                </div>
+                                <div class="pc-schedule-row">
+                                    <span class="opacity-75">Süre</span>
+                                    <strong id="pcOzetSure" class="text-end">—</strong>
+                                </div>
+                                <div class="pc-schedule-row">
+                                    <span class="opacity-75">Ücret</span>
+                                    <strong id="pcOzetUcret" class="text-end">—</strong>
+                                </div>
+                                <div class="pc-schedule-row">
+                                    <span class="opacity-75">Veteriner Hekim</span>
+                                    <strong id="pcOzetHekim" class="text-end">Seçilmedi</strong>
+                                </div>
+                                <div class="pc-schedule-row">
+                                    <span class="opacity-75">Tarih &amp; Saat</span>
+                                    <strong id="pcOzetTarihSaat" class="text-end">Seçilmedi</strong>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="pcRandevuGonder" class="btn btn-pc-amber w-100 py-3 fw-semibold" disabled>
+                                Randevuyu Oluştur
+                            </button>
+
+                            <p class="small opacity-75 mt-3 mb-0">
+                                Randevunuz <strong>Onay Bekliyor</strong> durumunda oluşturulur; veteriner hekim onayladığında durum güncellenir.
+                            </p>
+                        </aside>
+                    </div>
+                </div>
+            </form>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/randevu.js" asp-append-version="true"></script>
+}

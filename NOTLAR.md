@@ -296,3 +296,44 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** Hem `MusaitlikService` hem `RandevuService` çakışma sorgularında yalnızca `Durum == Bekliyor || Durum == Onaylandi` kayıtlarını dolu kabul eder. `Reddedildi`, `IptalEdildi` veya `Tamamlandi` durumundaki kayıtlar takvim slotunu bloklamaz.
 3. **Soru:** Bir hizmetin ücreti gelecek hafta zamlanırsa geçen hafta alınan randevunun ücreti de değişir mi?
    **Cevap:** Hayır. `RandevuService.OlusturAsync` randevuyu kaydederken o andaki `Hizmet.SureDakika` ve `Hizmet.Ucret` değerlerini `Randevu` satırına kopyalar. Böylece geçmiş randevu kayıtları ve ilerideki hizmet ciro raporları tarihsel olarak doğru kalır.
+
+
+---
+
+## Faz 9 — Randevu Alma Ekranı (`/api/musaitlik` + jQuery) ve Randevularım
+
+### Ne Yapıldı?
+- **Müsaitlik REST API Ucu (`Controllers/Api/MusaitlikController.cs`):**
+  - `GET /api/musaitlik?hizmetId=&tarih=` doğrudan `IMusaitlikService.UygunSaatlerAsync` metodunu çağırıp `GunlukMusaitlikDto` döner; geçersiz `hizmetId`, tarih veya aktif olmayan hizmet durumunda RFC 7807 `ProblemDetails` (`400 Bad Request`) üretir.
+- **Randevu ViewModel ve Controller (`ViewModels/RandevuViewModels.cs`, `Controllers/RandevuController.cs`):**
+  - `GET /Randevu/Al` ve `POST /Randevu/Al` (`[Authorize(Roles = Roller.Uye)]`, `[ValidateAntiForgeryToken]`): üyenin yalnızca kendi hayvanlarını ve aktif hizmetleri listeler; gönderimde sunucu tarafında `IRandevuService.OlusturAsync` ile tüm kuralları yeniden doğrular, hata varsa `ModelState` üzerinden Türkçe gösterir.
+  - `GET /Randevu` (`Randevularım`): üyenin tüm randevularını özet sayaçlar (Toplam / Yaklaşan / Onay Bekleyen), durum rozetleri, detay bağlantısı ve gelecekteki `Bekliyor`/`Onaylandi` randevular için iptal butonuyla listeler.
+  - `GET /Randevu/Detay/{id}`: `IRandevuService.DetayGetirAsync` ile sahiplik/rol kontrolü yapar; başkasının kaydı için `404 Not Found` döner.
+  - `POST /Randevu/IptalEt`: üyenin gelecekteki bekleyen veya onaylı randevusunu iptal eder.
+- **jQuery Canlı Slot Seçici ve Özet Kartı (`wwwroot/js/randevu.js`, `Views/Randevu/Al.cshtml`):**
+  - Hayvan, hizmet ve tarih seçildiğinde `/api/musaitlik` ucundan uygun hekim ve 15 dakikalık saat butonları çekilir.
+  - Pazar/kapalı gün ve boş sonuç durumları açıklayıcı mesajla gösterilir; seçilen slot sağdaki yapışkan orman yeşili **Randevu Özeti** kartını (hayvan, hizmet, süre, ücret, hekim, tarih/saat) canlı günceller.
+- **Ana Sayfa & Hayvanlarım Çağrıları:** Giriş yapmış üyeler için `Ana Sayfa` çağrı kartı ve `Hayvanlarım` üst barı doğrudan `Randevu Al` ekranına bağlandı.
+- **Testler:** `tests/VetKlinik.Tests/RandevuControllerTests.cs` (API 200/400 `ProblemDetails` + `Randevu/Detay` IDOR 404 testi) eklendi ve canlı tarayıcıda uçtan uca akış (Pazar kapalı kontrolü → Salı slot seçimi → oluşturma → detay → iptal) doğrulandı.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/Controllers/Api/MusaitlikController.cs`
+- `src/VetKlinik.Web/ViewModels/RandevuViewModels.cs`
+- `src/VetKlinik.Web/Controllers/RandevuController.cs`
+- `src/VetKlinik.Web/Views/Randevu/{Al,Index,Detay}.cshtml`
+- `src/VetKlinik.Web/wwwroot/js/randevu.js`, `wwwroot/css/site.css`
+- `src/VetKlinik.Web/Views/Home/Index.cshtml`, `Views/EvcilHayvan/Index.cshtml`
+- `tests/VetKlinik.Tests/RandevuControllerTests.cs`
+
+### Neden Böyle Tasarlandı?
+1. **Arayüzden Doğrudan `/api/musaitlik` Tüketimi:** Slot hesaplaması ne JavaScript'e ne de MVC controller'a kopyalandı; `randevu.js` aynı REST API ucunu çağırır, böylece Faz 11'deki API ve Faz 12'deki MCP aracıyla birebir aynı sonuç garanti edilir.
+2. **İstemci + Sunucu Çift Doğrulama:** jQuery yalnızca boş slotları tıklanabilir yapar; buna rağmen iki kullanıcı aynı anda aynı saate tıklarsa `POST /Randevu/Al` sunucuda `RandevuService.OlusturAsync` çalıştırır ve ikinci isteği çakışma + en yakın boş saat önerisiyle `ModelState` üzerinden reddeder.
+3. **Sahiplikten Bağımsız Güvenli Detay (404):** `RandevuController.Detay` URL'deki `id` parametresini doğrudan veritabanından çekmez; `ICurrentUserService` ile birlikte `RandevuService.DetayGetirAsync`'e iletir ve yetkisiz erişimde `NotFound()` döner.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** İki farklı üye aynı anda `Randevu Al` sayfasını açıp aynı hekimin `10:00` saatine tıklarsa ne olur?
+   **Cevap:** İlk gönderen üyenin randevusu kaydedilir. İkinci üyenin POST isteği sunucuda `RandevuService.OlusturAsync` çakışma kontrolüne takılır, veritabanına yazılmaz ve kullanıcıya hekimin o saatte dolu olduğu ile en yakın boş saat önerisi form üzerinde gösterilir.
+2. **Soru:** Kullanıcı tarayıcı geliştirici araçlarından gizli `VeterinerId` veya `Saat` alanını değiştirip müsaitlik dışı bir saat gönderirse sistem bunu engeller mi?
+   **Cevap:** Evet. İstemci tarafı yalnızca kullanıcı deneyimi içindir; `RandevuController.Al` POST metodunda gelen değerler doğrudan `RandevuService.OlusturAsync` içinden geçirilir ve 15 dk adımı, klinik çalışma saati, hekim müsaitliği, hizmet eşleşmesi ve sahiplik kuralları sunucuda yeniden doğrulanır.
+3. **Soru:** Üye geçmiş bir randevusunu veya başkasının randevusunu `POST /Randevu/IptalEt` isteği göndererek iptal edebilir mi?
+   **Cevap:** Hayır. `RandevuService.IptalEtAsync` önce kaydın `EvcilHayvan.SahipId == kullaniciId` şartını kontrol eder (başkasına aitse reddeder), ardından durumun `Bekliyor`/`Onaylandi` ve `Baslangic > simdi` olduğunu doğrular.

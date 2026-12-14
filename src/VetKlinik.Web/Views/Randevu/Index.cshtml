@@ -1,0 +1,131 @@
+@model IReadOnlyList<VetKlinik.Web.Dtos.RandevuDto>
+@using VetKlinik.Web.Models.Entities
+@using VetKlinik.Web.ViewModels
+@{
+    ViewData["Title"] = "Randevularım";
+    var simdi = DateTime.Now;
+    var yaklasanSayi = Model.Count(r => r.Baslangic > simdi && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi));
+    var bekleyenSayi = Model.Count(r => r.Durum == RandevuDurumu.Bekliyor);
+}
+
+<section class="pc-section pc-section-muted border-top-0">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
+            <div>
+                <span class="pc-eyebrow mb-2">Üye Portalı</span>
+                <h1 class="display-6 fw-semibold mb-1">Randevularım</h1>
+                <p class="text-secondary mb-0">
+                    Dostlarınız için aldığınız randevuların durumunu, onay bilgisini ve muayene notlarını takip edin.
+                </p>
+            </div>
+            <a asp-action="Al" class="btn btn-pc-primary">+ Yeni Randevu Al</a>
+        </div>
+
+        @if (Model.Count > 0)
+        {
+            <div class="row g-3 mt-3">
+                <div class="col-4">
+                    <div class="pc-mini-kpi">
+                        <span class="small text-secondary d-block">Toplam Randevu</span>
+                        <strong class="fs-4 pc-display">@Model.Count</strong>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="pc-mini-kpi">
+                        <span class="small text-secondary d-block">Yaklaşan</span>
+                        <strong class="fs-4 pc-display text-success">@yaklasanSayi</strong>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="pc-mini-kpi">
+                        <span class="small text-secondary d-block">Onay Bekleyen</span>
+                        <strong class="fs-4 pc-display" style="color: var(--pc-amber-700);">@bekleyenSayi</strong>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="pc-section">
+    <div class="container">
+        @if (Model.Count == 0)
+        {
+            <div class="bg-white border rounded-4 p-5 text-center">
+                <h2 class="h4 mb-2">Henüz bir randevunuz yok</h2>
+                <p class="text-secondary mb-4">
+                    Hekimlerimizin uygun 15 dakikalık saatlerini görerek dostunuz için hızlıca randevu oluşturabilirsiniz.
+                </p>
+                <a asp-action="Al" class="btn btn-pc-primary">İlk Randevunu Al</a>
+            </div>
+        }
+        else
+        {
+            <div class="pc-admin-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table pc-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Tarih &amp; Saat</th>
+                                <th>Evcil Hayvan</th>
+                                <th>Hizmet</th>
+                                <th>Veteriner Hekim</th>
+                                <th>Ücret</th>
+                                <th>Durum</th>
+                                <th class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model)
+                            {
+                                var iptalEdilebilir = r.Baslangic > simdi
+                                    && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi);
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <div class="fw-semibold">@r.Baslangic.ToString("dd.MM.yyyy")</div>
+                                        <div class="small text-secondary">@r.Baslangic.ToString("HH:mm") – @r.Bitis.ToString("HH:mm")</div>
+                                    </td>
+                                    <td>
+                                        <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@r.EvcilHayvanId" class="fw-semibold text-decoration-none text-dark">
+                                            @r.HayvanAdi
+                                        </a>
+                                        <div class="small text-secondary">@r.HayvanTuru</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-medium">@r.HizmetAd</div>
+                                        <div class="small text-secondary">@r.SureDakika dk</div>
+                                    </td>
+                                    <td>
+                                        <div>@r.VeterinerAdSoyad</div>
+                                        <div class="small text-secondary">@r.VeterinerUnvan</div>
+                                    </td>
+                                    <td class="text-nowrap fw-semibold">@r.Ucret.ToString("N0") ₺</td>
+                                    <td>
+                                        <span class="@RandevuDurumStilleri.RozetSinifi(r.Durum)">@r.DurumMetni</span>
+                                        @if (r.Durum == RandevuDurumu.Reddedildi && !string.IsNullOrWhiteSpace(r.RedNedeni))
+                                        {
+                                            <div class="small text-danger mt-1">@r.RedNedeni</div>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a asp-action="Detay" asp-route-id="@r.Id" class="btn btn-sm btn-pc-outline">Detay</a>
+                                        @if (iptalEdilebilir)
+                                        {
+                                            <form asp-action="IptalEt" method="post" class="d-inline ms-1">
+                                                <input type="hidden" name="id" value="@r.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        onclick="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                                    İptal Et
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</section>

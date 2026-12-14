@@ -247,7 +247,11 @@
                     </p>
                 </div>
                 <div class="col-lg-4 text-lg-end">
-                    @if (User.Identity?.IsAuthenticated == true)
+                    @if (User.IsInRole(VetKlinik.Web.Models.Roller.Uye))
+                    {
+                        <a asp-controller="Randevu" asp-action="Al" class="btn btn-pc-amber px-4 py-3">Hemen Randevu Al</a>
+                    }
+                    else if (User.Identity?.IsAuthenticated == true)
                     {
                         <a asp-controller="Hekimlerimiz" asp-action="Index" class="btn btn-pc-amber px-4 py-3">Hekimlerimizi İncele</a>
                     }
