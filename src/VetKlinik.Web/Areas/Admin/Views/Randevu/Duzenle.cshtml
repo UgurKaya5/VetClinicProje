@@ -1,0 +1,71 @@
+@model AdminRandevuDuzenleViewModel
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id} Düzenle";
+    ViewData["AltBaslik"] = $"{Model.HayvanAdi} ({Model.SahipAdSoyad}) • {Model.DurumMetni}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="pc-admin-card p-4">
+            <div class="alert alert-light border rounded-3 small mb-4">
+                Tarih, saat, hekim veya hizmet değiştirildiğinde <strong>RandevuService</strong> çalışma saatleri, hekim müsaitliği, hizmet eşleşmesi ve tüm çakışma kurallarını yeniden doğrular.
+            </div>
+
+            <form asp-action="Duzenle" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4" role="alert"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="HizmetId" class="form-label fw-semibold"></label>
+                        <select asp-for="HizmetId" class="form-select">
+                            @foreach (var h in Model.Hizmetler)
+                            {
+                                <option value="@h.Id">@h.Ad (@h.SureDakika dk • @h.Ucret.ToString("N0") ₺)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="VeterinerId" class="form-label fw-semibold"></label>
+                        <select asp-for="VeterinerId" class="form-select">
+                            @foreach (var v in Model.Veterinerler)
+                            {
+                                <option value="@v.Id">@v.Ad@(v.Aktif ? "" : " (Pasif)")</option>
+                            }
+                        </select>
+                        <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Tarih" class="form-label fw-semibold"></label>
+                        <input asp-for="Tarih" type="date" value="@Model.Tarih.ToString("yyyy-MM-dd")" class="form-control" />
+                        <span asp-validation-for="Tarih" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Saat" class="form-label fw-semibold"></label>
+                        <input asp-for="Saat" type="time" step="900" class="form-control" />
+                        <span asp-validation-for="Saat" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="SahipNotu" class="form-label fw-semibold"></label>
+                        <textarea asp-for="SahipNotu" rows="3" maxlength="500" class="form-control"></textarea>
+                        <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-pc-primary px-4">Değişiklikleri Kaydet</button>
+                    <a asp-action="Detay" asp-route-id="@Model.Id" class="btn btn-pc-outline">Vazgeç</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

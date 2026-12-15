@@ -1,0 +1,158 @@
+@model VetKlinik.Web.ViewModels.VeterinerPanelViewModel
+@{
+    ViewData["Title"] = "Veteriner Paneli";
+}
+
+<section class="pc-section pc-section-muted border-top-0">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
+            <div>
+                <span class="pc-eyebrow mb-2">Hekim Çalışma Alanı</span>
+                <h1 class="display-6 fw-semibold mb-1">Veteriner Paneli</h1>
+                <p class="text-secondary mb-0">
+                    Kendi randevularınızı onaylayın, muayene notlarını kaydedin ve hastalarınızın aşı takvimini güncelleyin.
+                </p>
+            </div>
+            <span class="pc-duration-badge">@DateTime.Today.ToString("dd MMMM yyyy, dddd")</span>
+        </div>
+
+        @if (Model.ProfilBagliMi)
+        {
+            <div class="row g-3 mt-3">
+                <div class="col-4">
+                    <div class="pc-mini-kpi">
+                        <span class="small text-secondary d-block">Bugünkü Randevu</span>
+                        <strong class="fs-4 pc-display">@Model.Bugun.Count</strong>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="pc-mini-kpi">
+                        <span class="small text-secondary d-block">Onay Bekleyen</span>
+                        <strong class="fs-4 pc-display" style="color: var(--pc-amber-700);">@Model.Bekleyenler.Count</strong>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="pc-mini-kpi">
+                        <span class="small text-secondary d-block">Yaklaşan</span>
+                        <strong class="fs-4 pc-display text-success">@Model.Yaklasan.Count</strong>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="pc-section">
+    <div class="container">
+        @if (!Model.ProfilBagliMi)
+        {
+            <div class="bg-white border rounded-4 p-5 text-center">
+                <h2 class="h4 mb-2">Veteriner profili bağlı değil</h2>
+                <p class="text-secondary mb-0">
+                    Oturum açtığınız hesaba bağlı aktif bir veteriner hekim kaydı bulunamadı. Lütfen klinik yöneticisiyle iletişime geçin.
+                </p>
+            </div>
+        }
+        else
+        {
+            <ul class="nav pc-tabs mb-4" id="pcVetTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(Model.AktifSekme == "bugun" ? "active" : "")"
+                            data-bs-toggle="tab" data-bs-target="#pane-bugun" type="button" role="tab">
+                        Bugün <span class="badge rounded-pill bg-secondary-subtle text-dark ms-1">@Model.Bugun.Count</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(Model.AktifSekme == "bekleyen" ? "active" : "")"
+                            data-bs-toggle="tab" data-bs-target="#pane-bekleyen" type="button" role="tab">
+                        Onay Bekleyen
+                        <span class="badge rounded-pill @(Model.Bekleyenler.Count > 0 ? "bg-warning text-dark" : "bg-secondary-subtle text-dark") ms-1">
+                            @Model.Bekleyenler.Count
+                        </span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(Model.AktifSekme == "yaklasan" ? "active" : "")"
+                            data-bs-toggle="tab" data-bs-target="#pane-yaklasan" type="button" role="tab">
+                        Yaklaşan <span class="badge rounded-pill bg-secondary-subtle text-dark ms-1">@Model.Yaklasan.Count</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(Model.AktifSekme == "gecmis" ? "active" : "")"
+                            data-bs-toggle="tab" data-bs-target="#pane-gecmis" type="button" role="tab">
+                        Geçmiş &amp; Tamamlanan <span class="badge rounded-pill bg-secondary-subtle text-dark ms-1">@Model.Gecmis.Count</span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade @(Model.AktifSekme == "bugun" ? "show active" : "")" id="pane-bugun" role="tabpanel">
+                    <partial name="_RandevuSatirlari" model="Model.Bugun"
+                             view-data='@new ViewDataDictionary(ViewData) { ["SekmeAdi"] = "bugun", ["BosBaslik"] = "Bugün için randevunuz bulunmuyor.", ["BosAciklama"] = "Onay Bekleyen veya Yaklaşan sekmelerinden diğer günlerin randevularını inceleyebilirsiniz." }' />
+                </div>
+
+                <div class="tab-pane fade @(Model.AktifSekme == "bekleyen" ? "show active" : "")" id="pane-bekleyen" role="tabpanel">
+                    <partial name="_RandevuSatirlari" model="Model.Bekleyenler"
+                             view-data='@new ViewDataDictionary(ViewData) { ["SekmeAdi"] = "bekleyen", ["BosBaslik"] = "Onay bekleyen randevu yok.", ["BosAciklama"] = "Yeni randevu talepleri geldiğinde buradan onaylayabilir veya ret nedeni girerek reddedebilirsiniz." }' />
+                </div>
+
+                <div class="tab-pane fade @(Model.AktifSekme == "yaklasan" ? "show active" : "")" id="pane-yaklasan" role="tabpanel">
+                    <partial name="_RandevuSatirlari" model="Model.Yaklasan"
+                             view-data='@new ViewDataDictionary(ViewData) { ["SekmeAdi"] = "yaklasan", ["BosBaslik"] = "Yaklaşan randevu bulunmuyor.", ["BosAciklama"] = "İleri tarihli randevularınız burada tarih sırasıyla listelenir." }' />
+                </div>
+
+                <div class="tab-pane fade @(Model.AktifSekme == "gecmis" ? "show active" : "")" id="pane-gecmis" role="tabpanel">
+                    <partial name="_RandevuSatirlari" model="Model.Gecmis"
+                             view-data='@new ViewDataDictionary(ViewData) { ["SekmeAdi"] = "gecmis", ["BosBaslik"] = "Geçmiş randevu kaydı yok.", ["BosAciklama"] = "Tamamlanan, reddedilen veya iptal edilen randevularınız burada arşivlenir." }' />
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Ret Nedeni Modal -->
+<div class="modal fade" id="pcRedModal" tabindex="-1" aria-labelledby="pcRedModalBaslik" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form asp-action="Reddet" method="post">
+                <input type="hidden" name="id" id="pcRedRandevuId" />
+                <input type="hidden" name="sekme" id="pcRedSekme" value="@Model.AktifSekme" />
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h2 class="modal-title h5 mb-0" id="pcRedModalBaslik">Randevuyu Reddet</h2>
+                        <div class="small text-secondary" id="pcRedRandevuOzet"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="pcRedNedeniInput" class="form-label fw-semibold">Ret Nedeni <span class="text-danger">*</span></label>
+                    <textarea name="redNedeni" id="pcRedNedeniInput" rows="3" maxlength="400" required
+                              class="form-control"
+                              placeholder="Örn: Acil operasyon planlandığı için bu saatte uygun değilim, lütfen başka bir saat seçiniz."></textarea>
+                    <div class="form-text">Ret nedeni hasta sahibine randevu detayında gösterilir (en fazla 400 karakter).</div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-pc-outline" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-danger">Randevuyu Reddet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var modal = document.getElementById('pcRedModal');
+            if (!modal) return;
+            modal.addEventListener('show.bs.modal', function (event) {
+                var btn = event.relatedTarget;
+                if (!btn) return;
+                document.getElementById('pcRedRandevuId').value = btn.getAttribute('data-randevu-id') || '';
+                document.getElementById('pcRedSekme').value = btn.getAttribute('data-sekme') || 'bugun';
+                document.getElementById('pcRedRandevuOzet').textContent = btn.getAttribute('data-randevu-ozet') || '';
+                document.getElementById('pcRedNedeniInput').value = '';
+            });
+        })();
+    </script>
+}

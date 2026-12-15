@@ -1,0 +1,103 @@
+@model VetKlinik.Web.ViewModels.MuayeneNotuFormViewModel
+@{
+    ViewData["Title"] = "Randevuyu Tamamla & Muayene Notu";
+}
+
+<section class="pc-section pc-section-muted border-top-0">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3">
+            <div>
+                <span class="pc-eyebrow mb-2">Muayene Kaydı</span>
+                <h1 class="display-6 fw-semibold mb-1">Randevuyu Tamamla</h1>
+                <p class="text-secondary mb-0">
+                    Tanı ve uygulanan tedavi bilgisini kaydederek randevuyu tamamlayın. Notlar hasta sahibinin profiline işlenir.
+                </p>
+            </div>
+            <a asp-action="Index" class="btn btn-pc-outline">← Veteriner Paneli</a>
+        </div>
+    </div>
+</section>
+
+<section class="pc-section">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="pc-booking-card">
+                    <form asp-action="Tamamla" method="post">
+                        <input type="hidden" asp-for="RandevuId" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Tani" class="form-label fw-semibold"></label>
+                            <input asp-for="Tani" class="form-control" placeholder="Örn: Rutin kontrol sağlıklı / Hafif kulak enfeksiyonu" />
+                            <span asp-validation-for="Tani" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Tedavi" class="form-label fw-semibold"></label>
+                            <textarea asp-for="Tedavi" rows="4" class="form-control"
+                                      placeholder="Uygulanan tedavi, reçete veya bakım talimatlarını yazın."></textarea>
+                            <span asp-validation-for="Tedavi" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Notlar" class="form-label fw-semibold"></label>
+                            <textarea asp-for="Notlar" rows="3" class="form-control"
+                                      placeholder="Kontrol randevusu önerisi veya ek gözlemler (isteğe bağlı)."></textarea>
+                            <span asp-validation-for="Notlar" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-pc-primary px-4">Muayene Notunu Kaydet ve Tamamla</button>
+                            <a asp-action="Index" class="btn btn-pc-outline">Vazgeç</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.RandevuBilgisi is not null)
+            {
+                var r = Model.RandevuBilgisi;
+                <div class="col-lg-4">
+                    <aside class="pc-clinic-board">
+                        <span class="pc-board-pill mb-3">Randevu #@r.Id</span>
+                        <h2 class="h4 text-white mb-3">@r.HayvanAdi</h2>
+                        <div class="pc-schedule-row">
+                            <span class="opacity-75">Tür</span>
+                            <strong>@r.HayvanTuru</strong>
+                        </div>
+                        <div class="pc-schedule-row">
+                            <span class="opacity-75">Sahip</span>
+                            <strong>@r.SahipAdSoyad</strong>
+                        </div>
+                        <div class="pc-schedule-row">
+                            <span class="opacity-75">Hizmet</span>
+                            <strong>@r.HizmetAd</strong>
+                        </div>
+                        <div class="pc-schedule-row">
+                            <span class="opacity-75">Tarih &amp; Saat</span>
+                            <strong>@r.Baslangic.ToString("dd.MM.yyyy HH:mm")</strong>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(r.SahipNotu))
+                        {
+                            <div class="pc-board-note">
+                                <div class="small text-uppercase fw-semibold opacity-75 mb-1">Sahip Notu</div>
+                                <p class="small mb-0">@r.SahipNotu</p>
+                            </div>
+                        }
+                        <div class="mt-3">
+                            <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@r.EvcilHayvanId" asp-route-sekme="asilar"
+                               class="btn btn-pc-amber btn-sm w-100 py-2">
+                                Aşı Takvimini Görüntüle / Ekle
+                            </a>
+                        </div>
+                    </aside>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

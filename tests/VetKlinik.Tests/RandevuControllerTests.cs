@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Controllers;
@@ -8,6 +9,8 @@ using VetKlinik.Web.Data;
 using VetKlinik.Web.Dtos;
 using VetKlinik.Web.Models.Entities;
 using VetKlinik.Web.Services;
+using VetKlinik.Web.ViewModels;
+using AdminRandevuController = VetKlinik.Web.Areas.Admin.Controllers.RandevuController;
 
 namespace VetKlinik.Tests;
 
@@ -144,6 +147,94 @@ public class RandevuControllerTests
             var view = Assert.IsType<ViewResult>(sonucB);
             var model = Assert.IsType<RandevuDto>(view.Model);
             Assert.Equal("Poyraz", model.HayvanAdi);
+        }
+    }
+
+    private sealed class SahteTempDataProvider : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
+    }
+
+    [Fact]
+    public async Task VeterinerPanel_YalnizcaKendiRandevusunuGorurVeBaskaHekimTamamlaAcamaz()
+    {
+        var (connection, db, hizmetId, vet1Id, hayvanAId, _) = await OrtamKurAsync();
+        await using (connection)
+        await using (db)
+        {
+            var musaitlik = new MusaitlikService(db);
+            var randevuService = new RandevuService(db, musaitlik);
+
+            var olustur = await randevuService.OlusturAsync(
+                new RandevuOlusturIstegi(hayvanAId, hizmetId, vet1Id, new DateTime(2026, 12, 21, 10, 0, 0)),
+                "uye-a",
+                simdi: new DateTime(2026, 12, 14, 8, 0, 0));
+            Assert.True(olustur.Basarili);
+
+            // Başka bir hekim (vetId = 999) Vet1'in randevusunun Tamamla sayfasını açamaz → 404
+            var baskaVetPanel = new VeterinerPanelController(randevuService, new SahteCurrentUser("vet-2", veterinerId: 999))
+            {
+                TempData = new TempDataDictionary(new DefaultHttpContext(), new SahteTempDataProvider())
+            };
+            var baskaTamamla = await baskaVetPanel.Tamamla(olustur.Veri!.Id);
+            Assert.IsType<NotFoundResult>(baskaTamamla);
+
+            // Vet1 kendi panelinde Bekleyenler sekmesinde 1 randevu görür ve onaylayabilir
+            var vet1Panel = new VeterinerPanelController(randevuService, new SahteCurrentUser("vet-1", veterinerId: vet1Id))
+            {
+                TempData = new TempDataDictionary(new DefaultHttpContext(), new SahteTempDataProvider())
+            };
+            var index = Assert.IsType<ViewResult>(await vet1Panel.Index("bekleyen"));
+            var vm = Assert.IsType<VeterinerPanelViewModel>(index.Model);
+            Assert.Single(vm.Bekleyenler);
+
+            var onaySonuc = await vet1Panel.Onayla(olustur.Veri.Id, "bekleyen");
+            Assert.IsType<RedirectToActionResult>(onaySonuc);
+
+            var guncel = await randevuService.DetayGetirAsync(olustur.Veri.Id, "vet-1", veterinerId: vet1Id);
+            Assert.Equal(RandevuDurumu.Onaylandi, guncel!.Durum);
+        }
+    }
+
+    [Fact]
+    public async Task AdminRandevuController_OnaylaReddetVeSilCalisir()
+    {
+        var (connection, db, hizmetId, vetId, hayvanAId, hayvanBId) = await OrtamKurAsync();
+        await using (connection)
+        await using (db)
+        {
+            var musaitlik = new MusaitlikService(db);
+            var randevuService = new RandevuService(db, musaitlik);
+
+            var r1 = await randevuService.OlusturAsync(
+                new RandevuOlusturIstegi(hayvanAId, hizmetId, vetId, new DateTime(2026, 12, 21, 10, 0, 0)),
+                "uye-a",
+                simdi: new DateTime(2026, 12, 14, 8, 0, 0));
+            var r2 = await randevuService.OlusturAsync(
+                new RandevuOlusturIstegi(hayvanBId, hizmetId, vetId, new DateTime(2026, 12, 21, 11, 0, 0)),
+                "uye-b",
+                simdi: new DateTime(2026, 12, 14, 8, 0, 0));
+            Assert.True(r1.Basarili && r2.Basarili);
+
+            var adminController = new AdminRandevuController(
+                randevuService,
+                null!,
+                null!,
+                new SahteCurrentUser("admin-1", adminMi: true))
+            {
+                TempData = new TempDataDictionary(new DefaultHttpContext(), new SahteTempDataProvider())
+            };
+
+            // Admin r1'i reddeder (zorunlu neden ile)
+            await adminController.Reddet(r1.Veri!.Id, "Hekim izinli");
+            var r1Detay = await randevuService.DetayGetirAsync(r1.Veri.Id, "admin-1", adminMi: true);
+            Assert.Equal(RandevuDurumu.Reddedildi, r1Detay!.Durum);
+            Assert.Equal("Hekim izinli", r1Detay.RedNedeni);
+
+            // Admin r2'yi siler
+            await adminController.SilOnay(r2.Veri!.Id);
+            Assert.Null(await randevuService.DetayGetirAsync(r2.Veri.Id, "admin-1", adminMi: true));
         }
     }
 }

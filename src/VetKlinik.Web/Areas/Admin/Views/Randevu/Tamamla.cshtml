@@ -1,0 +1,58 @@
+@model VetKlinik.Web.ViewModels.MuayeneNotuFormViewModel
+@{
+    ViewData["Title"] = $"Randevu #{Model.RandevuId} Tamamla";
+    ViewData["AltBaslik"] = "Muayene notu kaydederek randevuyu tamamlayın";
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="pc-admin-card p-4">
+            <form asp-action="Tamamla" method="post">
+                <input type="hidden" asp-for="RandevuId" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Tani" class="form-label fw-semibold"></label>
+                    <input asp-for="Tani" class="form-control" />
+                    <span asp-validation-for="Tani" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Tedavi" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Tedavi" rows="4" class="form-control"></textarea>
+                    <span asp-validation-for="Tedavi" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Notlar" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Notlar" rows="3" class="form-control"></textarea>
+                    <span asp-validation-for="Notlar" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-pc-primary px-4">Muayene Notunu Kaydet ve Tamamla</button>
+                    <a asp-action="Detay" asp-route-id="@Model.RandevuId" class="btn btn-pc-outline">Vazgeç</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.RandevuBilgisi is not null)
+    {
+        var r = Model.RandevuBilgisi;
+        <div class="col-lg-4">
+            <div class="pc-admin-card p-4">
+                <h2 class="h6 text-uppercase text-secondary mb-3">Randevu Bilgisi</h2>
+                <div class="mb-2"><strong>@r.HayvanAdi</strong> (@r.HayvanTuru)</div>
+                <div class="small text-secondary mb-1">Sahip: @r.SahipAdSoyad</div>
+                <div class="small text-secondary mb-1">Hekim: @r.VeterinerAdSoyad</div>
+                <div class="small text-secondary mb-1">Hizmet: @r.HizmetAd</div>
+                <div class="small text-secondary">Tarih: @r.Baslangic.ToString("dd.MM.yyyy HH:mm")</div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

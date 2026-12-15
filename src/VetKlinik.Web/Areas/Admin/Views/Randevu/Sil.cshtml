@@ -1,0 +1,32 @@
+@model RandevuDto
+@using VetKlinik.Web.Dtos
+@using VetKlinik.Web.ViewModels
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id} Sil";
+    ViewData["AltBaslik"] = "Bu işlem geri alınamaz";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="pc-admin-card p-4">
+            <h2 class="h5 text-danger mb-3">Randevu kaydını kalıcı olarak silmek istiyor musunuz?</h2>
+            <p class="text-secondary small mb-4">
+                Bu işlem randevu kaydını (varsa ilişkili muayene notuyla birlikte) veritabanından kalıcı olarak kaldırır.
+            </p>
+
+            <div class="bg-light rounded-3 p-3 border mb-4 small">
+                <div class="mb-1"><strong>Evcil Hayvan:</strong> @Model.HayvanAdi (@Model.SahipAdSoyad)</div>
+                <div class="mb-1"><strong>Hekim:</strong> @Model.VeterinerAdSoyad</div>
+                <div class="mb-1"><strong>Hizmet:</strong> @Model.HizmetAd (@Model.Ucret.ToString("N0") ₺)</div>
+                <div class="mb-1"><strong>Tarih &amp; Saat:</strong> @Model.Baslangic.ToString("dd.MM.yyyy HH:mm") – @Model.Bitis.ToString("HH:mm")</div>
+                <div><strong>Durum:</strong> <span class="@RandevuDurumStilleri.RozetSinifi(Model.Durum)">@Model.DurumMetni</span></div>
+            </div>
+
+            <form asp-action="SilOnay" method="post" class="d-flex gap-2">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-danger px-4">Evet, Kalıcı Olarak Sil</button>
+                <a asp-action="Detay" asp-route-id="@Model.Id" class="btn btn-pc-outline">Vazgeç</a>
+            </form>
+        </div>
+    </div>
+</div>

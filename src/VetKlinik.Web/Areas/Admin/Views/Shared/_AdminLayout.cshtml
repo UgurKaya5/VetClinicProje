@@ -40,6 +40,10 @@
                    asp-area="Admin" asp-controller="Home" asp-action="Index">
                     Pano &amp; Özet
                 </a>
+                <a class="pc-admin-link @(aktifController == "Randevu" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Randevu" asp-action="Index">
+                    Randevular
+                </a>
 
                 <div class="pc-admin-group-title mt-3">Klinik Ayarları</div>
                 <a class="pc-admin-link @(aktifController == "Veteriner" ? "active" : "")"
@@ -67,7 +71,7 @@
             <div class="pc-admin-footer">
                 <div class="small text-white-50 mb-2 text-truncate">@User.Identity?.Name</div>
                 <div class="d-flex gap-2">
-                    <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-light flex-grow-1">Siteye Dön</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-light flex-grow-1 text-nowrap">Siteye Dön</a>
                     <form asp-area="" asp-controller="Account" asp-action="Cikis" method="post" class="d-inline">
                         <button type="submit" class="btn btn-sm btn-pc-amber">Çıkış</button>
                     </form>

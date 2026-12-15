@@ -1,0 +1,119 @@
+@model IReadOnlyList<VetKlinik.Web.Dtos.RandevuDto>
+@using VetKlinik.Web.Models.Entities
+@using VetKlinik.Web.ViewModels
+@{
+    var sekmeAdi = ViewData["SekmeAdi"] as string ?? "bugun";
+    var bosBaslik = ViewData["BosBaslik"] as string ?? "Bu sekmede randevu bulunmuyor.";
+    var bosAciklama = ViewData["BosAciklama"] as string ?? "Yeni randevular geldiğinde burada saat sırasıyla görünecektir.";
+    var simdi = DateTime.Now;
+}
+
+<div class="pc-admin-card overflow-hidden">
+    @if (Model.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            <p class="mb-1 fw-medium text-dark">@bosBaslik</p>
+            <p class="small mb-0">@bosAciklama</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table pc-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Tarih &amp; Saat</th>
+                        <th>Evcil Hayvan &amp; Sahip</th>
+                        <th>Hizmet</th>
+                        <th>Durum</th>
+                        <th>Notlar</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var tamamlanabilir = r.Durum == RandevuDurumu.Onaylandi && r.Baslangic <= simdi;
+                        <tr>
+                            <td class="text-nowrap">
+                                <div class="fw-semibold">@r.Baslangic.ToString("dd.MM.yyyy")</div>
+                                <div class="small text-secondary">@r.Baslangic.ToString("HH:mm") – @r.Bitis.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@r.EvcilHayvanId"
+                                   class="fw-semibold text-decoration-none text-dark">
+                                    @r.HayvanAdi
+                                </a>
+                                <span class="small text-secondary">(@r.HayvanTuru)</span>
+                                <div class="small text-secondary">Sahip: @r.SahipAdSoyad</div>
+                            </td>
+                            <td>
+                                <div class="fw-medium">@r.HizmetAd</div>
+                                <div class="small text-secondary">@r.SureDakika dk • @r.Ucret.ToString("N0") ₺</div>
+                            </td>
+                            <td>
+                                <span class="@RandevuDurumStilleri.RozetSinifi(r.Durum)">@r.DurumMetni</span>
+                                @if (r.Durum == RandevuDurumu.Reddedildi && !string.IsNullOrWhiteSpace(r.RedNedeni))
+                                {
+                                    <div class="small text-danger mt-1">@r.RedNedeni</div>
+                                }
+                            </td>
+                            <td class="small">
+                                @if (r.MuayeneNotu is not null)
+                                {
+                                    <div><strong>Tanı:</strong> @r.MuayeneNotu.Tani</div>
+                                    <div class="text-secondary">@r.MuayeneNotu.Tedavi</div>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(r.SahipNotu))
+                                {
+                                    <span class="text-secondary">@r.SahipNotu</span>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary">—</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                                    @if (r.Durum == RandevuDurumu.Bekliyor)
+                                    {
+                                        <form asp-action="Onayla" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <input type="hidden" name="sekme" value="@sekmeAdi" />
+                                            <button type="submit" class="btn btn-sm btn-pc-primary">Onayla</button>
+                                        </form>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#pcRedModal"
+                                                data-randevu-id="@r.Id"
+                                                data-randevu-ozet="@r.HayvanAdi — @r.Baslangic.ToString("dd.MM.yyyy HH:mm")"
+                                                data-sekme="@sekmeAdi">
+                                            Reddet
+                                        </button>
+                                    }
+
+                                    @if (tamamlanabilir)
+                                    {
+                                        <a asp-action="Tamamla" asp-route-id="@r.Id" class="btn btn-sm btn-pc-amber">
+                                            Tamamla + Not
+                                        </a>
+                                    }
+
+                                    <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@r.EvcilHayvanId" asp-route-sekme="asilar"
+                                       class="btn btn-sm btn-pc-outline">
+                                        Aşılar
+                                    </a>
+                                    <a asp-controller="Randevu" asp-action="Detay" asp-route-id="@r.Id"
+                                       class="btn btn-sm btn-pc-outline">
+                                        Detay
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

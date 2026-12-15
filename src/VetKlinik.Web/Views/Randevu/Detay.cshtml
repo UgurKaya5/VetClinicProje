@@ -25,6 +25,10 @@
                 {
                     <a asp-action="Index" class="btn btn-pc-outline">← Randevularım</a>
                 }
+                else if (User.IsInRole(Roller.Veteriner))
+                {
+                    <a asp-controller="VeterinerPanel" asp-action="Index" class="btn btn-pc-outline">← Veteriner Paneli</a>
+                }
             </div>
         </div>
     </div>

@@ -1,0 +1,140 @@
+@model RandevuDto
+@using VetKlinik.Web.Dtos
+@using VetKlinik.Web.ViewModels
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+    ViewData["AltBaslik"] = $"{Model.HizmetAd} — {Model.HayvanAdi} ({Model.Baslangic:dd.MM.yyyy HH:mm})";
+    var duzenlenebilir = Model.Durum == RandevuDurumu.Bekliyor || Model.Durum == RandevuDurumu.Onaylandi;
+    var tamamlanabilir = Model.Durum == RandevuDurumu.Onaylandi && Model.Baslangic <= DateTime.Now;
+    var detayUrl = Url.Action("Detay", new { id = Model.Id });
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <span class="@RandevuDurumStilleri.RozetSinifi(Model.Durum) fs-6 px-3 py-2">@Model.DurumMetni</span>
+    <a asp-action="Index" class="btn btn-sm btn-pc-outline">← Tüm Randevular</a>
+</div>
+
+@if (Model.Durum == RandevuDurumu.Reddedildi && !string.IsNullOrWhiteSpace(Model.RedNedeni))
+{
+    <div class="alert alert-danger rounded-4 mb-4" role="alert">
+        <strong>Ret Nedeni:</strong> @Model.RedNedeni
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8 d-grid gap-4">
+        <div class="pc-admin-card p-4">
+            <h2 class="h5 mb-3">Randevu Özeti</h2>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <div class="small text-secondary">Evcil Hayvan</div>
+                    <div class="fw-semibold">
+                        <a asp-area="Admin" asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.EvcilHayvanId" class="text-decoration-none text-dark">
+                            @Model.HayvanAdi
+                        </a>
+                        <span class="text-secondary fw-normal">(@Model.HayvanTuru)</span>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-secondary">Sahibi</div>
+                    <div class="fw-semibold">@Model.SahipAdSoyad</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-secondary">Veteriner Hekim</div>
+                    <div class="fw-semibold">@Model.VeterinerAdSoyad</div>
+                    <div class="small text-secondary">@Model.VeterinerUnvan</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-secondary">Hizmet &amp; Ücret</div>
+                    <div class="fw-semibold">@Model.HizmetAd (@Model.SureDakika dk)</div>
+                    <div class="small fw-semibold text-success">@Model.Ucret.ToString("N0") ₺</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-secondary">Tarih &amp; Saat</div>
+                    <div class="fw-semibold">@Model.Baslangic.ToString("dd.MM.yyyy HH:mm") – @Model.Bitis.ToString("HH:mm")</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="small text-secondary">Oluşturulma</div>
+                    <div class="fw-semibold">@Model.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.SahipNotu))
+            {
+                <div class="mt-4 pt-3 border-top">
+                    <div class="small text-secondary mb-1">Sahip Notu</div>
+                    <p class="mb-0">@Model.SahipNotu</p>
+                </div>
+            }
+        </div>
+
+        @if (Model.MuayeneNotu is not null)
+        {
+            <div class="pc-admin-card p-4" style="background-color: var(--pc-sage-100);">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">Muayene Notu</h2>
+                    <span class="small text-secondary">@Model.MuayeneNotu.Tarih.ToString("dd.MM.yyyy HH:mm")</span>
+                </div>
+                <div class="mb-3">
+                    <div class="small text-secondary fw-semibold">Tanı</div>
+                    <div class="fw-semibold">@Model.MuayeneNotu.Tani</div>
+                </div>
+                <div class="mb-3">
+                    <div class="small text-secondary fw-semibold">Tedavi</div>
+                    <div>@Model.MuayeneNotu.Tedavi</div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.MuayeneNotu.Notlar))
+                {
+                    <div>
+                        <div class="small text-secondary fw-semibold">Ek Notlar</div>
+                        <div>@Model.MuayeneNotu.Notlar</div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="pc-admin-card p-4 d-grid gap-2">
+            <h2 class="h5 mb-2">Yönetim İşlemleri</h2>
+
+            @if (Model.Durum == RandevuDurumu.Bekliyor)
+            {
+                <form asp-action="Onayla" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="returnUrl" value="@detayUrl" />
+                    <button type="submit" class="btn btn-pc-primary w-100">Randevuyu Onayla</button>
+                </form>
+
+                <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="collapse" data-bs-target="#pcDetayRedFormu">
+                    Randevuyu Reddet
+                </button>
+                <div class="collapse mt-2" id="pcDetayRedFormu">
+                    <form asp-action="Reddet" method="post" class="p-3 bg-light rounded-3 border">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnUrl" value="@detayUrl" />
+                        <label for="redNedeni" class="form-label small fw-semibold">Ret Nedeni *</label>
+                        <textarea name="redNedeni" id="redNedeni" rows="2" maxlength="400" required class="form-control form-control-sm mb-2"></textarea>
+                        <button type="submit" class="btn btn-sm btn-danger w-100">Ret İşlemini Onayla</button>
+                    </form>
+                </div>
+            }
+
+            @if (tamamlanabilir)
+            {
+                <a asp-action="Tamamla" asp-route-id="@Model.Id" class="btn btn-pc-amber w-100">Tamamla + Muayene Notu</a>
+            }
+
+            @if (duzenlenebilir)
+            {
+                <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-pc-outline w-100">Tarih / Hekim Düzenle</a>
+            }
+
+            <a asp-area="Admin" asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.EvcilHayvanId" class="btn btn-pc-outline w-100">
+                Hayvan Profili &amp; Aşılar
+            </a>
+
+            <a asp-action="Sil" asp-route-id="@Model.Id" class="btn btn-outline-danger w-100 mt-2">Kaydı Sil</a>
+        </div>
+    </div>
+</div>
