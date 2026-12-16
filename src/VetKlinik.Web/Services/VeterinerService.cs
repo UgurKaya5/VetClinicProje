@@ -1,6 +1,8 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Web.Data;
+using VetKlinik.Web.Dtos;
 using VetKlinik.Web.Models;
 using VetKlinik.Web.Models.Entities;
 using VetKlinik.Web.ViewModels;
@@ -482,6 +484,109 @@ public class VeterinerService : IVeterinerService
             Hizmetler = hizmetler,
             Hekimler = hekimler
         };
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<VeterinerApiDto>> ApiListeleAsync(
+        string? uzmanlik = null,
+        int? hizmetId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var sorgu = _db.Veterinerler
+            .AsNoTracking()
+            .Where(v => v.Aktif);
+
+        if (hizmetId.HasValue)
+        {
+            sorgu = sorgu.Where(v => v.Hizmetler.Any(h => h.Id == hizmetId.Value && h.Aktif));
+        }
+
+        var hekimler = await sorgu
+            .OrderBy(v => v.AdSoyad)
+            .Select(v => new
+            {
+                v.Id,
+                v.AdSoyad,
+                v.Unvan,
+                Uzmanliklar = v.UzmanlikAlanlari.OrderBy(u => u.Ad).Select(u => u.Ad).ToList(),
+                Hizmetler = v.Hizmetler
+                    .Where(h => h.Aktif)
+                    .OrderBy(h => h.Ad)
+                    .Select(h => new VeterinerHizmetOzetDto(h.Id, h.Ad, h.SureDakika, h.Ucret))
+                    .ToList(),
+                Musaitlikler = v.Musaitlikler.Select(m => new { m.Gun, m.Baslangic, m.Bitis }).ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        var trKultur = new CultureInfo("tr-TR");
+        var arananUzmanlik = uzmanlik?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(arananUzmanlik))
+        {
+            hekimler = hekimler
+                .Where(h => h.Uzmanliklar.Any(u =>
+                    trKultur.CompareInfo.IndexOf(u, arananUzmanlik, CompareOptions.IgnoreCase) >= 0))
+                .ToList();
+        }
+
+        return hekimler.Select(v => new VeterinerApiDto(
+            v.Id,
+            v.AdSoyad,
+            v.Unvan,
+            v.Uzmanliklar,
+            v.Hizmetler,
+            v.Musaitlikler
+                .OrderBy(m => Array.IndexOf(HaftaSirasi, m.Gun))
+                .ThenBy(m => m.Baslangic)
+                .Select(m => new VeterinerMusaitlikOzetDto(
+                    m.Gun,
+                    CalismaSaatiService.GunTurkceAdi(m.Gun),
+                    m.Baslangic.ToString("HH:mm"),
+                    m.Bitis.ToString("HH:mm")))
+                .ToList())).ToList();
+    }
+
+    /// <inheritdoc />
+    public async Task<VeterinerApiDto?> ApiDetayGetirAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var v = await _db.Veterinerler
+            .AsNoTracking()
+            .Where(x => x.Id == id && x.Aktif)
+            .Select(x => new
+            {
+                x.Id,
+                x.AdSoyad,
+                x.Unvan,
+                Uzmanliklar = x.UzmanlikAlanlari.OrderBy(u => u.Ad).Select(u => u.Ad).ToList(),
+                Hizmetler = x.Hizmetler
+                    .Where(h => h.Aktif)
+                    .OrderBy(h => h.Ad)
+                    .Select(h => new VeterinerHizmetOzetDto(h.Id, h.Ad, h.SureDakika, h.Ucret))
+                    .ToList(),
+                Musaitlikler = x.Musaitlikler.Select(m => new { m.Gun, m.Baslangic, m.Bitis }).ToList()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (v is null)
+        {
+            return null;
+        }
+
+        return new VeterinerApiDto(
+            v.Id,
+            v.AdSoyad,
+            v.Unvan,
+            v.Uzmanliklar,
+            v.Hizmetler,
+            v.Musaitlikler
+                .OrderBy(m => Array.IndexOf(HaftaSirasi, m.Gun))
+                .ThenBy(m => m.Baslangic)
+                .Select(m => new VeterinerMusaitlikOzetDto(
+                    m.Gun,
+                    CalismaSaatiService.GunTurkceAdi(m.Gun),
+                    m.Baslangic.ToString("HH:mm"),
+                    m.Bitis.ToString("HH:mm")))
+                .ToList());
     }
 
     private static string BasHarfleriGetir(string adSoyad)

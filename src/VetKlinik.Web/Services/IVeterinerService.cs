@@ -1,3 +1,4 @@
+using VetKlinik.Web.Dtos;
 using VetKlinik.Web.ViewModels;
 using VetKlinik.Web.ViewModels.Admin;
 
@@ -62,6 +63,19 @@ public interface IVeterinerService
     /// Ana sayfa için klinik saatleri, aktif hizmetler ve aktif hekimleri tek seferde getirir.
     /// </summary>
     Task<AnaSayfaViewModel> AnaSayfaVerisiGetirAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// REST API için aktif veteriner hekimleri uzmanlık adı ve hizmet kimliğine göre süzerek DTO listesi döner.
+    /// </summary>
+    Task<IReadOnlyList<VeterinerApiDto>> ApiListeleAsync(
+        string? uzmanlik = null,
+        int? hizmetId = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// REST API için tek bir aktif veteriner hekimin detaylı DTO karşılığını döner; yoksa null döner.
+    /// </summary>
+    Task<VeterinerApiDto?> ApiDetayGetirAsync(int id, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

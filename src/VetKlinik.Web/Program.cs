@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Models.Entities;
 using VetKlinik.Web.Services;
@@ -28,6 +29,28 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Giris";
     options.LogoutPath = "/Account/Cikis";
     options.AccessDeniedPath = "/Account/ErisimEngellendi";
+    options.Events.OnRedirectToLogin = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api"))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api"))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 builder.Services.AddHttpContextAccessor();
@@ -42,8 +65,10 @@ builder.Services.AddScoped<IAsiService, AsiService>();
 builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 builder.Services.AddScoped<IMusaitlikService, MusaitlikService>();
 builder.Services.AddScoped<IRandevuService, RandevuService>();
+builder.Services.AddScoped<IRaporService, RaporService>();
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
@@ -63,7 +88,15 @@ using (var scope = app.Services.CreateScope())
     await SeedData.SeedIdentityAsync(roleManager, userManager, app.Configuration);
 }
 
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("PatiCan Veteriner Kliniği — REST API");
+    });
+}
+else
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
@@ -102,3 +135,10 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
+
+/// <summary>
+/// WebApplicationFactory tabanlı entegrasyon testleri için giriş noktası erişimi.
+/// </summary>
+public partial class Program
+{
+}

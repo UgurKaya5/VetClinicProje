@@ -1,0 +1,45 @@
+@VetKlinik_HostAddress = http://localhost:5028
+
+### 1. OpenAPI JSON Şeması (Development)
+GET {{VetKlinik_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+### 2. Tüm Aktif Veteriner Hekimler (Herkese Açık)
+GET {{VetKlinik_HostAddress}}/api/veterinerler
+Accept: application/json
+
+### 3. Veteriner Hekimler — Uzmanlık ve Hizmet Filtreli
+GET {{VetKlinik_HostAddress}}/api/veterinerler?uzmanlik=Cerrahi&hizmetId=1
+Accept: application/json
+
+### 4. Tekil Veteriner Detayı (Olmayan id 404 döner)
+GET {{VetKlinik_HostAddress}}/api/veterinerler/1
+Accept: application/json
+
+### 5. Belirli Hizmet ve Tarih İçin Uygun Saatler
+GET {{VetKlinik_HostAddress}}/api/musaitlik?hizmetId=1&tarih=2026-12-21
+Accept: application/json
+
+### 6. Bir Evcil Hayvanın Aşı Takvimi (Giriş Gerekli — Sahiplik/Rol Kontrollü)
+GET {{VetKlinik_HostAddress}}/api/hayvanlar/1/asilar
+Accept: application/json
+
+### 7. Oturumdaki Kullanıcının Randevuları (Giriş Gerekli)
+GET {{VetKlinik_HostAddress}}/api/randevular
+Accept: application/json
+
+### 8. Yeni Randevu Oluşturma (Üye Oturumu Gerekli — 201 Created / 400 ProblemDetails)
+POST {{VetKlinik_HostAddress}}/api/randevular
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "hizmetId": 1,
+  "veterinerId": 1,
+  "baslangic": "2026-12-21T10:00:00",
+  "sahipNotu": "Yıllık rutin kontrol"
+}
+
+### 9. Hizmet Bazlı Randevu Sayısı ve Ciro Raporu (Yalnızca Admin — 401/403 Korumalı)
+GET {{VetKlinik_HostAddress}}/api/raporlar/hizmetler?baslangic=2026-12-01&bitis=2026-12-31
+Accept: application/json

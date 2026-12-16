@@ -375,3 +375,47 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** `RandevuService.TamamlaAsync` hem durumun `Onaylandi` olmasını hem de `randevu.Baslangic <= simdi` şartını doğrular. Henüz gerçekleşmemiş bir muayenenin tamamlanıp tanı/tedavi kaydı oluşturulması iş kuralı olarak engellenir.
 3. **Soru:** Admin bir randevuyu düzenleyip başka bir hekimin dolu saatine taşımaya çalışırsa ne olur?
    **Cevap:** `Admin/Randevu/Duzenle` POST aksiyonu doğrudan `RandevuService.GuncelleAsync` metodunu çağırır; bu metot yeni hekimin hizmeti verip vermediğini, müsaitliğini ve çakışma durumunu kontrol eder, çakışma varsa veritabanını değiştirmeden Türkçe hata mesajı ve en yakın boş saat önerisiyle formu geri döner.
+
+
+---
+
+## Faz 11 — REST API, LINQ Raporları, OpenAPI/Scalar ve Entegrasyon Testleri
+
+### Ne Yapıldı?
+- **DTO & Rapor Servisi (`Dtos/ApiDtos.cs`, `Services/IRaporService.cs`, `Services/RaporService.cs`):**
+  - `VeterinerApiDto`, `VeterinerHizmetOzetDto`, `VeterinerMusaitlikOzetDto`, `HizmetRaporSatiriDto`, `HizmetRaporuDto` record'ları oluşturuldu.
+  - `RaporService.HizmetRaporuGetirAsync` ile yalnızca `Onaylandi` ve `Tamamlandi` durumundaki randevular isteğe bağlı tarih aralığında süzülüp LINQ `GroupBy` ile hizmet bazında randevu sayısı ve toplam ciro (`Sum(r => r.Ucret)`) hesaplandı.
+  - `IVeterinerService` / `VeterinerService` içine Türkçe büyük/küçük harf duyarsız uzmanlık ve `hizmetId` filtreli `ApiListeleAsync` ile `ApiDetayGetirAsync` metotları eklendi.
+- **REST API Uçları (`Controllers/Api/`):**
+  - `VeterinerlerController`: `GET /api/veterinerler?uzmanlik=&hizmetId=` (`200`) ve `GET /api/veterinerler/{id}` (`200` / `404`).
+  - `MusaitlikController`: `GET /api/musaitlik?hizmetId=&tarih=` (`200` / `400 ProblemDetails`).
+  - `HayvanlarController`: `GET /api/hayvanlar/{id}/asilar` (`200` / `401` / başkasının kaydında `404`).
+  - `RandevularController`: `GET /api/randevular`, `GET /api/randevular/{id}` (`200` / `404`), `POST /api/randevular` (`201 Created + Location` / çakışmada `400 ProblemDetails`).
+  - `RaporlarController`: `GET /api/raporlar/hizmetler?baslangic=&bitis=` (`[Authorize(Roles = Roller.Admin)]`, `200` / `400` / `401` / `403`).
+- **Cookie 401/403 & OpenAPI/Scalar (`Program.cs`, `VetKlinik.Web.http`):**
+  - `ConfigureApplicationCookie` olaylarında `/api` istekleri için login/erişim reddi yönlendirmesi (`302`) yerine doğrudan `401 Unauthorized` ve `403 Forbidden` döndürüldü.
+  - `Microsoft.AspNetCore.OpenApi` (`10.0.16`) ve `Scalar.AspNetCore` (`3.5.2`) yalnızca `Development` ortamında `/openapi/v1.json` ve `/scalar/v1` olarak açıldı.
+  - `src/VetKlinik.Web/VetKlinik.Web.http` tüm uçların örnek istekleriyle oluşturuldu; `README.md`'ye REST API tablosu ve örnek JSON istek/yanıtları eklendi.
+- **Entegrasyon Testleri (`tests/VetKlinik.Tests/ApiEntegrasyonTests.cs`):**
+  - `Microsoft.AspNetCore.Mvc.Testing` (`WebApplicationFactory<Program>`) + izole SQLite in-memory veritabanıyla gerçek HTTP katmanı üzerinden `200`, `201 + Location`, `400 ProblemDetails`, `401`, `403`, `404` (IDOR dahil), OpenAPI şeması ve `GroupBy` hizmet/ciro raporu doğrulandı (`43/43` yeşil).
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/Dtos/ApiDtos.cs`
+- `src/VetKlinik.Web/Services/IRaporService.cs`, `RaporService.cs`, `IVeterinerService.cs`, `VeterinerService.cs`
+- `src/VetKlinik.Web/Controllers/Api/{Veterinerler,Hayvanlar,Randevular,Raporlar}Controller.cs`
+- `src/VetKlinik.Web/Program.cs`, `VetKlinik.Web.csproj`, `VetKlinik.Web.http`
+- `tests/VetKlinik.Tests/ApiEntegrasyonTests.cs`, `VetKlinik.Tests.csproj`
+- `README.md`
+
+### Neden Böyle Tasarlandı?
+1. **`/api` İçin `302` Yerine `401/403`:** Cookie kimlik doğrulaması varsayılan olarak giriş sayfasına `302` yönlendirmesi yapar; bu tarayıcıdaki MVC sayfaları için doğru olsa da REST API istemcileri ve testleri için yanlıştır. `OnRedirectToLogin` ve `OnRedirectToAccessDenied` olaylarında yol `/api` ile başlıyorsa doğrudan `401` / `403` dönülür.
+2. **SQLite `decimal` Toplama Kısıtı ve Temiz Projeksiyon:** SQLite `decimal` sütunları metin olarak sakladığından EF Core `GroupBy(...).Sum(decimal)` ifadesini doğrudan SQL'e çeviremez. `RaporService` önce `WHERE` ile yalnızca ilgili durum ve tarih aralığındaki 3 sütunu (`HizmetId`, `HizmetAd`, `Ucret`) çekip ardından bellekte LINQ `GroupBy` ile hassas `decimal` toplama yapar.
+3. **Sadece `Development` Ortamında OpenAPI + Scalar:** Üretim ortamında API yüzeyini gereksiz yere dışa açmamak için `MapOpenApi()` ve `MapScalarApiReference()` yalnızca `app.Environment.IsDevelopment()` bloğunda etkinleştirilir.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** Oturum açmamış bir istemci `GET /api/randevular` isteği attığında neden login sayfasına (`302`) yönlendirilmiyor da `401 Unauthorized` alıyor?
+   **Cevap:** `Program.cs` içindeki `ConfigureApplicationCookie` olaylarında (`OnRedirectToLogin` ve `OnRedirectToAccessDenied`) isteğin yolu `/api` ile başlıyorsa yönlendirme yapılmadan doğrudan HTTP `401` veya `403` durum kodu döndürülüyor. MVC sayfaları ise normal şekilde `/Account/Giris` sayfasına yönlenmeye devam ediyor.
+2. **Soru:** `GET /api/raporlar/hizmetler` raporuna neden `Bekliyor` veya `IptalEdildi` randevular dahil edilmiyor?
+   **Cevap:** Gelir/ciro raporu yalnızca kesinleşmiş ve gerçekleşmiş hizmeti yansıtmalıdır. Bu nedenle `RaporService` sorgusu açıkça `Durum == RandevuDurumu.Onaylandi || Durum == RandevuDurumu.Tamamlandi` koşuluyla süzme yapar ve her randevunun oluşturulduğu anda sabitlenen `Randevu.Ucret` alanını toplar.
+3. **Soru:** Birim testleri varken neden bir de `WebApplicationFactory<Program>` ile entegrasyon testi yazdınız?
+   **Cevap:** Birim testleri servis kurallarını izole biçimde doğrular; ancak routing, `[ApiController]` model bağlama, JSON serileştirme, Identity cookie kimlik doğrulama, `401/403` olayları, `201 Created + Location` başlığı ve OpenAPI uç noktası yalnızca tam HTTP pipeline'ı ayağa kaldıran `WebApplicationFactory` testleriyle uçtan uca garanti altına alınır.

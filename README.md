@@ -60,3 +60,61 @@ dotnet run --project src/VetKlinik.Web
 ```
 
 Uygulama başlatıldığında terminalde gösterilen yerel adresi (ör. `https://localhost:xxxx` veya `http://localhost:xxxx`) tarayıcıda açabilirsiniz.
+
+
+## REST API Uçları
+
+Tüm API uçları `Controllers/Api/` altında yer alır, ortak `Services/` katmanını çağırır ve yalnızca `Dtos/` altındaki `record` DTO tiplerini döner (entity dışarı açılmaz). Geliştirme ortamında etkileşimli OpenAPI dokümantasyonuna `/scalar/v1` (ham şema: `/openapi/v1.json`) adresinden erişilebilir; örnek HTTP istekleri `src/VetKlinik.Web/VetKlinik.Web.http` dosyasındadır.
+
+| Metot ve Yol | Yetki | Açıklama | Durum Kodları |
+|---|---|---|---|
+| `GET /api/veterinerler?uzmanlik=&hizmetId=` | Herkese açık | Aktif hekimleri uzmanlık adı ve hizmete göre filtreler | `200` |
+| `GET /api/veterinerler/{id}` | Herkese açık | Tek aktif hekimin uzmanlık, hizmet ve çalışma günleri | `200`, `404` |
+| `GET /api/musaitlik?hizmetId=&tarih=` | Herkese açık | Seçilen hizmet ve gün için 15 dk adımlı boş saatler | `200`, `400` |
+| `GET /api/hayvanlar/{id}/asilar` | Giriş gerekli | Hayvanın geçmiş ve yaklaşan aşı takvimi (sahiplik kontrollü) | `200`, `401`, `404` |
+| `GET /api/randevular` | Giriş gerekli | Oturumdaki kullanıcının rolüne göre randevu listesi | `200`, `401` |
+| `GET /api/randevular/{id}` | Giriş gerekli | Tekil randevu detayı (başkasının kaydında `404`) | `200`, `401`, `404` |
+| `POST /api/randevular` | `Uye` | Çakışma ve müsaitlik kontrolüyle yeni randevu oluşturur | `201 + Location`, `400`, `401`, `403` |
+| `GET /api/raporlar/hizmetler?baslangic=&bitis=` | `Admin` | `Onaylandi` + `Tamamlandi` randevuların hizmet bazlı sayı ve ciro raporu | `200`, `400`, `401`, `403` |
+
+### Örnek İstek / Yanıt (`POST /api/randevular`)
+
+İstek:
+```json
+{
+  "evcilHayvanId": 2,
+  "hizmetId": 1,
+  "veterinerId": 3,
+  "baslangic": "2026-12-21T10:00:00",
+  "sahipNotu": "Yıllık rutin kontrol"
+}
+```
+
+Başarılı yanıt (`201 Created`, `Location: /api/randevular/12`):
+```json
+{
+  "id": 12,
+  "evcilHayvanId": 2,
+  "hayvanAdi": "Pamuk",
+  "hayvanTuru": "Kedi",
+  "veterinerId": 3,
+  "veterinerAdSoyad": "Dr. Ayşe Kaya",
+  "hizmetId": 1,
+  "hizmetAd": "Genel Muayene",
+  "baslangic": "2026-12-21T10:00:00",
+  "bitis": "2026-12-21T10:30:00",
+  "sureDakika": 30,
+  "ucret": 650,
+  "durum": 0,
+  "durumMetni": "Onay Bekliyor"
+}
+```
+
+Çakışma yanıtı (`400 Bad Request` — RFC 7807 `ProblemDetails`):
+```json
+{
+  "title": "Randevu oluşturulamadı",
+  "status": 400,
+  "detail": "Dr. Ayşe Kaya 10:00–10:30 arasında dolu. En yakın boş saat: 10:30"
+}
+```
