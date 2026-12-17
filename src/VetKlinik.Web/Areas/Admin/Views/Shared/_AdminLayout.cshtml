@@ -44,6 +44,14 @@
                    asp-area="Admin" asp-controller="Randevu" asp-action="Index">
                     Randevular
                 </a>
+                <a class="pc-admin-link @(aktifController == "Rapor" ? "active" : "")"
+                   asp-area="Admin" asp-controller="Rapor" asp-action="Index">
+                    Hizmet &amp; Ciro Raporu
+                </a>
+                <a class="pc-admin-link"
+                   asp-area="" asp-controller="Profil" asp-action="McpErisimi">
+                    MCP Erişimi
+                </a>
 
                 <div class="pc-admin-group-title mt-3">Klinik Ayarları</div>
                 <a class="pc-admin-link @(aktifController == "Veteriner" ? "active" : "")"

@@ -1,0 +1,115 @@
+@model VetKlinik.Web.ViewModels.EvcilHayvanDetayViewModel
+@{
+    ViewData["Title"] = $"{Model.Ad} — Aşı Karnesi";
+}
+
+<section class="pc-section py-4 py-md-5">
+    <div class="container" style="max-width: 860px;">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-4 pc-no-print">
+            <a asp-action="Detay" asp-route-id="@Model.Id" asp-route-sekme="asilar" class="btn btn-pc-outline btn-sm">
+                &larr; Hasta Kartına Dön
+            </a>
+            <button type="button" class="btn btn-pc-primary btn-sm" onclick="window.print()">
+                Aşı Karnesini Yazdır / PDF Kaydet
+            </button>
+        </div>
+
+        <article class="pc-passport-sheet bg-white border rounded-4 overflow-hidden shadow-sm">
+            <header class="p-4 p-md-5 text-white" style="background: linear-gradient(135deg, var(--pc-forest-950), var(--pc-forest-800));">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                    <div>
+                        <div class="small text-uppercase" style="letter-spacing: 0.14em; color: rgba(250, 248, 244, 0.72);">
+                            PatiCan Veteriner Kliniği • Serdivan, Sakarya
+                        </div>
+                        <h1 class="h2 text-white mt-1 mb-1">Resmî Aşı Karnesi</h1>
+                        <div class="small" style="color: rgba(250, 248, 244, 0.8);">
+                            Belge Tarihi: @DateTime.Today.ToString("dd.MM.yyyy") • Kayıt No: #PC-@Model.Id.ToString("D4")
+                        </div>
+                    </div>
+                    <div class="text-md-end small" style="color: rgba(250, 248, 244, 0.85);">
+                        <div>Tel: (0264) 555 01 42</div>
+                        <div>iletisim@paticanvet.example</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="p-4 p-md-5">
+                <div class="row g-3 pb-4 mb-4 border-bottom">
+                    <div class="col-6 col-md-3">
+                        <div class="small text-secondary">Hasta Adı</div>
+                        <div class="fw-bold fs-5">@Model.Ad</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="small text-secondary">Tür / Irk</div>
+                        <div class="fw-semibold">@Model.Tur • @Model.Irk</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="small text-secondary">Doğum / Kilo</div>
+                        <div class="fw-semibold">@Model.DogumTarihi.ToString("dd.MM.yyyy") • @Model.Kilo.ToString("N2") kg</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="small text-secondary">Sahip</div>
+                        <div class="fw-semibold">@Model.SahipAdi</div>
+                    </div>
+                </div>
+
+                <h2 class="h5 mb-3">Uygulanan ve Planlanan Aşılar</h2>
+
+                @if (Model.AsiTakvimi.Gecmis.Count == 0)
+                {
+                    <div class="p-4 rounded-3 bg-light text-center text-secondary">
+                        Bu hasta için henüz kayıtlı aşı uygulaması bulunmamaktadır.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Aşı Adı</th>
+                                    <th>Yapıldığı Tarih</th>
+                                    <th>Sonraki Doz</th>
+                                    <th>Durum</th>
+                                    <th>Klinik Notu</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var asi in Model.AsiTakvimi.Gecmis)
+                                {
+                                    var durumMetni = asi.SuresiGectiMi
+                                        ? "Süresi Geçti"
+                                        : asi.YaklasiyorMu
+                                            ? "Yaklaşıyor (30 gün)"
+                                            : asi.SonrakiDozTarihi.HasValue
+                                                ? "Güncel"
+                                                : "Tek Doz";
+                                    <tr>
+                                        <td class="fw-semibold">@asi.AsiAdi</td>
+                                        <td class="text-nowrap">@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                                        <td class="text-nowrap">@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "—")</td>
+                                        <td class="text-nowrap">@durumMetni</td>
+                                        <td class="small">@(asi.Not ?? "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                <div class="row g-4 mt-4 pt-4 border-top align-items-end">
+                    <div class="col-md-7 small text-secondary">
+                        Bu karne PatiCan Veteriner Kliniği dijital hasta takip sisteminden üretilmiştir.
+                        Yaklaşan doz tarihleri için çevrim içi randevu alabilir veya kliniğimizle iletişime geçebilirsiniz.
+                    </div>
+                    <div class="col-md-5 text-md-end">
+                        <div class="border-top pt-2 mt-3 d-inline-block text-center" style="min-width: 210px;">
+                            <div class="small fw-semibold">Sorumlu Veteriner Hekim</div>
+                            <div class="small text-secondary">Kaşe &amp; İmza</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>

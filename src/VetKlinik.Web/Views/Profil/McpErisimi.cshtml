@@ -1,0 +1,197 @@
+@model VetKlinik.Web.ViewModels.McpErisimiSayfaViewModel
+@{
+    ViewData["Title"] = "MCP Erişimi";
+    var aktifSayisi = Model.Anahtarlar.Count(a => !a.IptalEdildi && !a.SuresiDolduMu);
+}
+
+<section class="pc-section py-5">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+            <div>
+                <span class="pc-eyebrow mb-2">Model Context Protocol</span>
+                <h1 class="h2 mb-1">MCP Erişim Anahtarları</h1>
+                <p class="text-secondary mb-0">
+                    Claude Desktop, MCP Inspector veya uyumlu yapay zekâ istemcilerini yalnızca kendi klinik verilerinize bağlayın.
+                </p>
+            </div>
+            <div class="pc-mini-kpi">
+                <div class="small text-secondary">Aktif Anahtar</div>
+                <div class="pc-display fs-4 fw-semibold">@aktifSayisi</div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.YeniOlusturulanAnahtar))
+        {
+            <div class="pc-clinic-board mb-4" id="yeniAnahtarKutusu">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                    <div>
+                        <span class="pc-board-pill mb-2">Yalnızca Tek Sefer Gösterilir</span>
+                        <h2 class="h5 text-white mb-1">@Model.YeniOlusturulanAd — Yeni Bearer Anahtarınız</h2>
+                        <p class="small mb-0" style="color: rgba(250, 248, 244, 0.78);">
+                            Veritabanında yalnızca SHA-256 özeti saklanır. Sayfayı kapattığınızda bu anahtarı tekrar görüntüleyemezsiniz.
+                        </p>
+                    </div>
+                    <button type="button" class="btn btn-pc-amber btn-sm text-nowrap" id="btnAnahtarKopyala">
+                        Anahtarı Kopyala
+                    </button>
+                </div>
+                <div class="input-group">
+                    <input type="text"
+                           id="yeniMcpAnahtarGirdi"
+                           class="form-control font-monospace bg-white text-dark"
+                           value="@Model.YeniOlusturulanAnahtar"
+                           readonly
+                           aria-label="Yeni MCP erişim anahtarı" />
+                </div>
+            </div>
+        }
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="pc-booking-card h-100">
+                    <h2 class="h5 mb-3">Yeni Erişim Anahtarı Oluştur</h2>
+                    <form asp-action="AnahtarOlustur" method="post" novalidate>
+                        <div class="mb-3">
+                            <label asp-for="Form.Ad" class="form-label fw-semibold"></label>
+                            <input asp-for="Form.Ad" class="form-control" placeholder="Örn: Claude Desktop — Ev Bilgisayarı" />
+                            <span asp-validation-for="Form.Ad" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Form.GecerlilikGun" class="form-label fw-semibold"></label>
+                            <select asp-for="Form.GecerlilikGun" class="form-select">
+                                <option value="">Süresiz (iptal edilene kadar)</option>
+                                <option value="30">30 Gün</option>
+                                <option value="90">90 Gün</option>
+                                <option value="180">180 Gün</option>
+                            </select>
+                            <span asp-validation-for="Form.GecerlilikGun" class="text-danger small"></span>
+                        </div>
+                        <button type="submit" class="btn btn-pc-primary w-100">Yeni Anahtar Üret</button>
+                    </form>
+
+                    <hr class="my-4" />
+
+                    <h3 class="h6 mb-2">Bağlantı Bilgileri</h3>
+                    <div class="small text-secondary mb-2">
+                        Streamable HTTP uç noktası:
+                    </div>
+                    <div class="p-2 rounded bg-light border font-monospace small text-break mb-3">
+                        @Model.McpUcNoktaAdresi
+                    </div>
+                    <div class="small text-secondary mb-2">
+                        HTTP Yetkilendirme Başlığı:
+                    </div>
+                    <div class="p-2 rounded bg-light border font-monospace small text-break mb-3">
+                        Authorization: Bearer &lt;ANAHTARINIZ&gt;
+                    </div>
+                    <div class="small text-secondary">
+                        Sunulan 6 araç: <code>hayvanlarim</code>, <code>hizmetler</code>, <code>uygun_saatler</code>, <code>asi_takvimi</code>, <code>randevularim</code>, <code>randevu_olustur</code>.
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="pc-admin-card overflow-hidden">
+                    <div class="p-3 p-md-4 border-bottom d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="h5 mb-0">Kayıtlı Anahtarlarınız</h2>
+                            <div class="small text-secondary">Güvenlik nedeniyle düz anahtar değerleri gösterilmez.</div>
+                        </div>
+                        <span class="badge rounded-pill text-bg-light border text-dark">@Model.Anahtarlar.Count kayıt</span>
+                    </div>
+
+                    @if (Model.Anahtarlar.Count == 0)
+                    {
+                        <div class="p-5 text-center text-secondary">
+                            <p class="mb-1 fw-semibold text-dark">Henüz MCP erişim anahtarı oluşturmadınız.</p>
+                            <p class="small mb-0">Sol taraftaki formdan bir anahtar üreterek MCP Inspector veya Claude Desktop bağlantısı kurabilirsiniz.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table pc-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Anahtar Adı</th>
+                                        <th>Oluşturma</th>
+                                        <th>Son Kullanma</th>
+                                        <th>Durum</th>
+                                        <th class="text-end">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var anahtar in Model.Anahtarlar)
+                                    {
+                                        var aktif = !anahtar.IptalEdildi && !anahtar.SuresiDolduMu;
+                                        <tr>
+                                            <td class="fw-semibold">@anahtar.Ad</td>
+                                            <td class="small text-secondary">@anahtar.OlusturmaTarihi.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td class="small text-secondary">
+                                                @(anahtar.SonKullanma.HasValue
+                                                    ? anahtar.SonKullanma.Value.ToLocalTime().ToString("dd.MM.yyyy")
+                                                    : "Süresiz")
+                                            </td>
+                                            <td>
+                                                @if (anahtar.IptalEdildi)
+                                                {
+                                                    <span class="pc-status-badge pc-status-cancelled">İptal Edildi</span>
+                                                }
+                                                else if (anahtar.SuresiDolduMu)
+                                                {
+                                                    <span class="pc-status-badge pc-status-rejected">Süresi Doldu</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="pc-status-badge pc-status-approved">Aktif</span>
+                                                }
+                                            </td>
+                                            <td class="text-end">
+                                                @if (aktif)
+                                                {
+                                                    <form asp-action="AnahtarIptalEt" asp-route-id="@anahtar.Id" method="post" class="d-inline"
+                                                          onsubmit="return confirm('Bu erişim anahtarını iptal etmek istediğinize emin misiniz?');">
+                                                        <button type="submit" class="btn btn-outline-danger btn-sm">İptal Et</button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <span class="small text-secondary">—</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var btn = document.getElementById('btnAnahtarKopyala');
+            var input = document.getElementById('yeniMcpAnahtarGirdi');
+            if (!btn || !input) return;
+
+            btn.addEventListener('click', function () {
+                input.select();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(input.value).then(function () {
+                        btn.textContent = 'Kopyalandı';
+                        setTimeout(function () { btn.textContent = 'Anahtarı Kopyala'; }, 2000);
+                    });
+                } else {
+                    document.execCommand('copy');
+                    btn.textContent = 'Kopyalandı';
+                    setTimeout(function () { btn.textContent = 'Anahtarı Kopyala'; }, 2000);
+                }
+            });
+        })();
+    </script>
+}

@@ -65,6 +65,34 @@ public class EvcilHayvanController : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> AsiKarnesi(int id, CancellationToken cancellationToken)
+    {
+        var kullaniciId = _currentUser.KullaniciId;
+        if (string.IsNullOrWhiteSpace(kullaniciId))
+        {
+            return Challenge();
+        }
+
+        var veterinerId = _currentUser.VeterinerMi
+            ? await _currentUser.VeterinerIdGetirAsync(cancellationToken)
+            : null;
+
+        var detay = await _hayvanService.DetayGetirAsync(
+            id,
+            kullaniciId,
+            adminMi: _currentUser.AdminMi,
+            veterinerId: veterinerId,
+            cancellationToken: cancellationToken);
+
+        if (detay is null)
+        {
+            return NotFound();
+        }
+
+        return View(detay);
+    }
+
+    [HttpGet]
     [Authorize(Roles = Roller.Uye)]
     public IActionResult Olustur()
     {

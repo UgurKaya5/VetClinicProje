@@ -1,10 +1,12 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using VetKlinik.Web.Data;
 using VetKlinik.Web.Models.Entities;
+using VetKlinik.Web.Security;
 using VetKlinik.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,7 +33,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/ErisimEngellendi";
     options.Events.OnRedirectToLogin = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
@@ -42,7 +44,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
     options.Events.OnRedirectToAccessDenied = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
@@ -52,6 +54,18 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpTokenAuthenticationHandler>(
+        McpTokenAuthenticationHandler.SchemeName,
+        _ => { });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(McpTokenAuthenticationHandler.PolicyName, policy =>
+    {
+        policy.AddAuthenticationSchemes(McpTokenAuthenticationHandler.SchemeName);
+        policy.RequireAuthenticatedUser();
+    });
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -66,9 +80,23 @@ builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 builder.Services.AddScoped<IMusaitlikService, MusaitlikService>();
 builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<IRaporService, RaporService>();
+builder.Services.AddScoped<IMcpTokenService, McpTokenService>();
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddOpenApi();
+builder.Services.AddMcpServer(options =>
+{
+    options.ServerInfo = new()
+    {
+        Name = "PatiCan Veteriner Kliniği MCP",
+        Version = "1.0.0"
+    };
+})
+.WithHttpTransport(options =>
+{
+    options.Stateless = true;
+})
+.WithToolsFromAssembly();
 
 var app = builder.Build();
 
@@ -86,6 +114,11 @@ using (var scope = app.Services.CreateScope())
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = services.GetRequiredService<UserManager<AppUser>>();
     await SeedData.SeedIdentityAsync(roleManager, userManager, app.Configuration);
+
+    if (app.Environment.IsDevelopment() && app.Configuration.GetValue("SeedDemoData", true))
+    {
+        await SeedData.SeedDevelopmentDemoAsync(db, userManager);
+    }
 }
 
 if (app.Environment.IsDevelopment())
@@ -123,6 +156,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapMcp("/mcp").RequireAuthorization(McpTokenAuthenticationHandler.PolicyName);
 
 app.MapControllerRoute(
     name: "areas",

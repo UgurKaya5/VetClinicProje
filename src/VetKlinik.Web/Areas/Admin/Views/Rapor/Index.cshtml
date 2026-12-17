@@ -1,0 +1,135 @@
+@model VetKlinik.Web.Dtos.HizmetRaporuDto
+@{
+    ViewData["Title"] = "Hizmet & Ciro Raporu";
+    ViewData["AltBaslik"] = "Onaylanmış ve tamamlanmış randevuların hizmet bazlı sayı ve gelir özeti";
+
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+    var ayBasi = new DateOnly(bugun.Year, bugun.Month, 1);
+    var son30Gun = bugun.AddDays(-30);
+    var ortalamaTutar = Model.ToplamRandevuSayisi > 0
+        ? Model.GenelToplamCiro / Model.ToplamRandevuSayisi
+        : 0m;
+    var enYuksekCiro = Model.Hizmetler.Count > 0
+        ? Model.Hizmetler.Max(h => h.ToplamCiro)
+        : 0m;
+}
+
+<div class="pc-admin-card p-3 p-md-4 mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-sm-6 col-md-3">
+            <label for="baslangic" class="form-label small fw-semibold mb-1">Başlangıç Tarihi</label>
+            <input type="date" id="baslangic" name="baslangic"
+                   value="@(Model.Baslangic?.ToString("yyyy-MM-dd"))"
+                   class="form-control form-control-sm" />
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label for="bitis" class="form-label small fw-semibold mb-1">Bitiş Tarihi</label>
+            <input type="date" id="bitis" name="bitis"
+                   value="@(Model.Bitis?.ToString("yyyy-MM-dd"))"
+                   class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-6 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-pc-primary btn-sm">Raporu Güncelle</button>
+            <a asp-action="Index" asp-route-baslangic="@ayBasi.ToString("yyyy-MM-dd")" asp-route-bitis="@bugun.ToString("yyyy-MM-dd")"
+               class="btn btn-pc-outline btn-sm">Bu Ay</a>
+            <a asp-action="Index" asp-route-baslangic="@son30Gun.ToString("yyyy-MM-dd")" asp-route-bitis="@bugun.ToString("yyyy-MM-dd")"
+               class="btn btn-pc-outline btn-sm">Son 30 Gün</a>
+            <a asp-action="Index" class="btn btn-pc-outline btn-sm">Tüm Zamanlar</a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="pc-kpi-card">
+            <div class="pc-kpi-num">@Model.ToplamRandevuSayisi</div>
+            <div class="pc-kpi-label">Geçerli Randevu (Onaylandı + Tamamlandı)</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="pc-kpi-card">
+            <div class="pc-kpi-num">@Model.GenelToplamCiro.ToString("N0") ₺</div>
+            <div class="pc-kpi-label">Toplam Hizmet Cirosu</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="pc-kpi-card">
+            <div class="pc-kpi-num">@ortalamaTutar.ToString("N0") ₺</div>
+            <div class="pc-kpi-label">Ortalama Randevu Tutarı</div>
+        </div>
+    </div>
+</div>
+
+<div class="pc-admin-card overflow-hidden">
+    <div class="p-3 p-md-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2 class="h5 mb-0">Hizmet Bazlı Dağılım</h2>
+            <div class="small text-secondary">
+                @(Model.Baslangic.HasValue || Model.Bitis.HasValue
+                    ? $"{Model.Baslangic?.ToString("dd.MM.yyyy") ?? "Başlangıç"} – {Model.Bitis?.ToString("dd.MM.yyyy") ?? "Bugün"}"
+                    : "Tüm dönemler (yalnızca Onaylandı ve Tamamlandı kayıtları)")
+            </div>
+        </div>
+        <a href="/api/raporlar/hizmetler@(Model.Baslangic.HasValue || Model.Bitis.HasValue ? $"?baslangic={Model.Baslangic:yyyy-MM-dd}&bitis={Model.Bitis:yyyy-MM-dd}" : "")"
+           target="_blank" class="btn btn-pc-outline btn-sm">
+            JSON Olarak Aç
+        </a>
+    </div>
+
+    @if (Model.Hizmetler.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">
+            <p class="mb-1 fw-medium text-dark">Seçilen tarih aralığında onaylanmış veya tamamlanmış randevu bulunmuyor.</p>
+            <p class="small mb-0">Farklı bir tarih aralığı seçerek tekrar deneyebilirsiniz.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table pc-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th class="text-center">Randevu Sayısı</th>
+                        <th style="min-width: 220px;">Ciro Payı</th>
+                        <th class="text-end">Toplam Ciro</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var satir in Model.Hizmetler)
+                    {
+                        var yuzde = Model.GenelToplamCiro > 0
+                            ? Math.Round((double)(satir.ToplamCiro / Model.GenelToplamCiro) * 100.0, 1)
+                            : 0.0;
+                        var barGenislik = enYuksekCiro > 0
+                            ? Math.Max(6, (int)Math.Round((double)(satir.ToplamCiro / enYuksekCiro) * 100.0))
+                            : 0;
+                        <tr>
+                            <td class="fw-semibold">@satir.HizmetAd</td>
+                            <td class="text-center">
+                                <span class="pc-duration-badge">@satir.RandevuSayisi</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="pc-report-bar-track flex-grow-1">
+                                        <div class="pc-report-bar-fill" style="width: @barGenislik%;"></div>
+                                    </div>
+                                    <span class="small text-secondary text-nowrap" style="min-width: 44px;">%@yuzde.ToString("0.#")</span>
+                                </div>
+                            </td>
+                            <td class="text-end fw-semibold text-nowrap">@satir.ToplamCiro.ToString("N0") ₺</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="table-light">
+                        <th class="ps-3">Genel Toplam</th>
+                        <th class="text-center">@Model.ToplamRandevuSayisi</th>
+                        <th></th>
+                        <th class="text-end pe-3 text-nowrap">@Model.GenelToplamCiro.ToString("N0") ₺</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+</div>

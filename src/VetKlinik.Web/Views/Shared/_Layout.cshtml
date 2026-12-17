@@ -83,6 +83,12 @@
                                 <a class="nav-link pc-nav-link" asp-area="" asp-controller="Randevu" asp-action="Index">Randevularım</a>
                             </li>
                         }
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link pc-nav-link" asp-area="" asp-controller="Profil" asp-action="McpErisimi">MCP Erişimi</a>
+                            </li>
+                        }
                     </ul>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         @if (User.Identity?.IsAuthenticated == true)

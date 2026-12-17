@@ -425,6 +425,7 @@ h1, h2, h3, .pc-display {
 
 .pc-vet-header {
   padding: 1.5rem 1.5rem 1.15rem;
+  min-height: 104px;
   background: linear-gradient(135deg, var(--pc-sage-100), var(--pc-linen-100));
   border-bottom: 1px solid var(--pc-border);
   display: flex;
@@ -920,4 +921,65 @@ h1, h2, h3, .pc-display {
 .pc-status-cancelled {
   background-color: #ece9e2;
   color: var(--pc-ink-700);
+}
+
+/* =========================================================
+   Faz 13 — Arayüz Cilası, Rapor Çubukları ve Aşı Karnesi Baskı
+   ========================================================= */
+.btn-pc-primary.btn-sm,
+.btn-pc-outline.btn-sm,
+.btn-pc-amber.btn-sm {
+  padding: 0.34rem 0.78rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.form-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px 10px;
+  padding-right: 2.25rem;
+}
+
+.form-select::picker-icon {
+  display: none;
+}
+
+.pc-report-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background-color: var(--pc-sage-100);
+  overflow: hidden;
+}
+
+.pc-report-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pc-forest-800), var(--pc-forest-500));
+}
+
+@media print {
+  .pc-topbar,
+  header.sticky-top,
+  .pc-footer,
+  .pc-no-print,
+  .pc-alert-bar {
+    display: none !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+  }
+
+  .pc-section {
+    padding: 0 !important;
+  }
+
+  .pc-passport-sheet {
+    border: none !important;
+    box-shadow: none !important;
+  }
 }

@@ -192,6 +192,11 @@ public class VeterinerPanelController : Controller
                 adminMi: false,
                 veterinerId: veterinerId.Value,
                 cancellationToken);
+            if (model.RandevuBilgisi is null)
+            {
+                return NotFound();
+            }
+
             return View(model);
         }
 

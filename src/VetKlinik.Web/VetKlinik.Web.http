@@ -43,3 +43,32 @@ Content-Type: application/json
 ### 9. Hizmet Bazlı Randevu Sayısı ve Ciro Raporu (Yalnızca Admin — 401/403 Korumalı)
 GET {{VetKlinik_HostAddress}}/api/raporlar/hizmetler?baslangic=2026-12-01&bitis=2026-12-31
 Accept: application/json
+
+### 10. MCP Sunucusu — Araç Listesi (/Profil/McpErisimi ekranından üretilen Bearer token ile)
+POST {{VetKlinik_HostAddress}}/mcp
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list",
+  "params": {}
+}
+
+### 11. MCP Sunucusu — hayvanlarim Aracı Çağrısı
+POST {{VetKlinik_HostAddress}}/mcp
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "hayvanlarim",
+    "arguments": {}
+  }
+}

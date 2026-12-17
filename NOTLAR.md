@@ -419,3 +419,82 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** Gelir/ciro raporu yalnızca kesinleşmiş ve gerçekleşmiş hizmeti yansıtmalıdır. Bu nedenle `RaporService` sorgusu açıkça `Durum == RandevuDurumu.Onaylandi || Durum == RandevuDurumu.Tamamlandi` koşuluyla süzme yapar ve her randevunun oluşturulduğu anda sabitlenen `Randevu.Ucret` alanını toplar.
 3. **Soru:** Birim testleri varken neden bir de `WebApplicationFactory<Program>` ile entegrasyon testi yazdınız?
    **Cevap:** Birim testleri servis kurallarını izole biçimde doğrular; ancak routing, `[ApiController]` model bağlama, JSON serileştirme, Identity cookie kimlik doğrulama, `401/403` olayları, `201 Created + Location` başlığı ve OpenAPI uç noktası yalnızca tam HTTP pipeline'ı ayağa kaldıran `WebApplicationFactory` testleriyle uçtan uca garanti altına alınır.
+
+
+---
+
+## Faz 12 — MCP Sunucusu (`/mcp`), Bearer Token Yönetimi ve 6 Araç
+
+### Ne Yapıldı?
+- Resmi `ModelContextProtocol.AspNetCore` (`2.4.1`) NuGet paketi eklendi; harici ücretli API veya anahtar gerekmeden yerel Streamable HTTP MCP sunucusu (`/mcp`) kuruldu.
+- **Kişisel MCP Anahtarı Yönetimi (`IMcpTokenService`, `McpTokenService`, `ProfilController`, `Views/Profil/McpErisimi.cshtml`):**
+  - `RandomNumberGenerator` ile 32 bayt kriptografik anahtar (`ptc_...`) üretilir; düz anahtar kullanıcıya yalnızca **tek sefer** gösterilir (kopyalama düğmesiyle), veritabanındaki `McpErisimAnahtarlari` tablosunda ise yalnızca 64 karakterlik **SHA-256 özeti** tutulur.
+  - İsteğe bağlı geçerlilik süresi (süresiz / 30 / 90 / 180 gün) ve sahiplik kontrollü iptal (`IptalEtAsync`) eklendi; üst menüye ve Admin yan menüsüne **MCP Erişimi** bağlantısı eklendi.
+- **Özel Bearer Kimlik Doğrulama (`Security/McpTokenAuthenticationHandler.cs`):**
+  - Identity Cookie varsayılan şema olarak korunurken `"McpToken"` şeması ve `"McpPolicy"` yetkilendirme politikası eklendi.
+  - `/mcp` yalnızca geçerli, iptal edilmemiş ve süresi dolmamış `Authorization: Bearer <token>` ile açılır; çerezle veya geçersiz/iptal edilmiş anahtarla `401 Unauthorized` döner.
+  - Doğrulanan kullanıcı kimliği ve rolleri `ClaimsPrincipal` olarak `HttpContext.User` üzerine yazıldığı için `ICurrentUserService` MVC, REST API ve MCP katmanlarında birebir aynı çalışır.
+- **6 MCP Aracı (`Mcp/KlinikMcpAraclari.cs`):**
+  - `hayvanlarim`, `hizmetler`, `uygun_saatler`, `asi_takvimi`, `randevularim`, `randevu_olustur` araçları eklendi.
+  - Tüm araçlar yalnızca mevcut `Services/` katmanını çağırır ve `Dtos/McpDtos.cs` tiplerini döner; başka kullanıcının hayvan adı sorulduğunda `"Evcil hayvan bulunamadı."` yanıtı vererek tam veri izolasyonu sağlar.
+- **Testler & Dokümantasyon:** `tests/VetKlinik.Tests/McpEntegrasyonTests.cs` ile SHA-256 hash saklama, tokensiz/iptal sonrası `401`, `initialize`, `tools/list` (6 araç), `tools/call` kullanıcı izolasyonu ve çakışma önerisi gerçek HTTP üzerinden doğrulandı; `README.md`'ye MCP tablosu, MCP Inspector ve Claude Desktop yapılandırma örneği eklendi.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/Dtos/McpDtos.cs`
+- `src/VetKlinik.Web/Services/IMcpTokenService.cs`, `Services/McpTokenService.cs`
+- `src/VetKlinik.Web/Security/McpTokenAuthenticationHandler.cs`
+- `src/VetKlinik.Web/Mcp/KlinikMcpAraclari.cs`
+- `src/VetKlinik.Web/ViewModels/McpErisimViewModels.cs`, `Controllers/ProfilController.cs`, `Views/Profil/McpErisimi.cshtml`
+- `src/VetKlinik.Web/Program.cs`, `Views/Shared/_Layout.cshtml`, `Areas/Admin/Views/Shared/_AdminLayout.cshtml`
+- `tests/VetKlinik.Tests/McpEntegrasyonTests.cs`, `README.md`
+
+### Neden Böyle Tasarlandı?
+1. **Düz Anahtar Yerine SHA-256 Hash:** Veritabanı dosyası veya yedeği ele geçirilse bile kayıtlı MCP anahtarları geri dönüştürülüp kullanılamaz; her istekte gelen Bearer token hash'lenip eşleştirilir.
+2. **Ayrı `"McpToken"` Şeması + `"McpPolicy"`:** Tarayıcı oturum çereziyle (Cookie) çalışan MVC ekranları bozulmaz; aynı zamanda `/mcp` ucu çerezle değil yalnızca açık Bearer token ile erişilebilir kalır ve asla `/Account/Giris`'e yönlendirmez.
+3. **Stateless Streamable HTTP + Ortak Servisler:** `WithHttpTransport(o => o.Stateless = true)` sayesinde hem MCP Inspector hem Claude Desktop hem de entegrasyon testleri ek oturum durumu gerekmeden doğrudan bağlanır; tüm iş kuralları (çakışma, sahiplik, müsaitlik) tekrar yazılmadan mevcut servislerden çalışır.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** MCP sunucusuna bağlanmak için ücretli bir API veya yapay zekâ anahtarı gerekiyor mu?
+   **Cevap:** Hayır. Sunucu resmi açık kaynaklı `ModelContextProtocol.AspNetCore` kütüphanesiyle doğrudan bu ASP.NET Core uygulamasının `/mcp` adresinde yerel olarak çalışır; erişim anahtarları kullanıcının kendi ürettiği yerel Bearer token'lardır.
+2. **Soru:** A kullanıcısı kendi MCP anahtarıyla bağlanıp B kullanıcısının hayvanının adını (`asi_takvimi`) sorarsa ne olur?
+   **Cevap:** `McpTokenAuthenticationHandler` token'dan yalnızca A kullanıcısının `NameIdentifier` talebini üretir. `KlinikMcpAraclari` hayvanı yalnızca `KullanicininHayvanlariniGetirAsync(kullaniciId)` içinde aradığı için B'nin hayvanı hiç eşleşmez ve araç `"Evcil hayvan bulunamadı."` döner.
+3. **Soru:** Kullanıcı oluşturduğu MCP anahtarını kaybetti veya başka biriyle yanlışlıkla paylaştı; ne yapabilir?
+   **Cevap:** Düz anahtar veritabanında saklanmadığı için geri gösterilmez; kullanıcı `/Profil/McpErisimi` ekranından eski anahtarı tek tıkla **İptal Et** diyerek anında geçersiz kılabilir (iptal edilen anahtar bir sonraki istekte `401` alır) ve yeni bir anahtar üretebilir.
+
+---
+
+## Faz 13 — Güvenlik/IDOR Denetimi, Demo Verisi, Arayüz Cilası ve Özgün Ek Özellikler
+
+### Ne Yapıldı?
+- **Güvenlik ve CSRF/IDOR Denetimi:**
+  - Tüm MVC controller'lardaki `[HttpPost]` aksiyonlarının tamamında `[ValidateAntiForgeryToken]` bulunduğu ve `id` alan her aksiyonda servis katmanında sahiplik/rol doğrulaması yapıldığı denetlendi.
+  - `VeterinerPanelController.Tamamla` POST doğrulama dönüşünde yetkisiz `RandevuId` durumunda `NotFound()` dönüşü sıkılaştırıldı.
+  - `tests/VetKlinik.Tests/GuvenlikIdorTests.cs` ile Üye A'nın Üye B'ye ait hayvan detay, aşı karnesi, düzenleme, silme, randevu detay ve API uçlarında `404 NotFound` aldığı; Admin ve Veteriner panellerine erişemediği gerçek HTTP üzerinden doğrulandı.
+- **Yalnızca Development Ortamı İdempotent Demo Verisi (`SeedData.SeedDevelopmentDemoAsync`):**
+  - `Program.cs`'de yalnızca `Development` ortamında (`SeedDemoData` ayarıyla kontrol edilebilir şekilde) çalışacak biçimde 3 veteriner hekim (2'si bağlı `Veteriner` hesaplı), 2 üye, 4 evcil hayvan, geçmiş/yaklaşan/gecikmiş aşı kayıtları ve tüm durumları (`Tamamlandi` + `MuayeneNotu`, `Onaylandi`, `Bekliyor`, `Reddedildi`) içeren 7 örnek randevu idempotent olarak eklendi.
+- **Arayüz Cilası (`wwwroot/css/site.css`):**
+  - `.btn-pc-primary.btn-sm`, `.btn-pc-outline.btn-sm`, `.btn-pc-amber.btn-sm` dolgu kuralları Bootstrap `.btn-sm` ile hizalandı (tablolardaki `Düzenle`/`Detay`/`Sil` düğmeleri eşit yüksekliğe getirildi).
+  - `.form-select` için tarayıcı yerel oku engellenerek çift ok görünümü giderildi.
+- **Özgün Ek Özellikler:**
+  - **Görsel Hizmet & Ciro Raporu (`/Admin/Rapor`):** `Areas/Admin/Controllers/RaporController.cs` ve `Areas/Admin/Views/Rapor/Index.cshtml` ile `IRaporService` verisi tarih filtreleri, hızlı dönem düğmeleri, KPI kartları ve orman yeşili ciro payı çubuklarıyla görselleştirildi.
+  - **Yazdırılabilir Aşı Karnesi (`/EvcilHayvan/AsiKarnesi/{id}`):** Sahiplik/rol kontrollü klinik aşı karnesi görünümü ve `@media print` baskı stilleri eklendi; hasta detayındaki **Aşılar** sekmesine **Aşı Karnesi Yazdır** düğmesi yerleştirildi.
+
+### Oluşturulan / Düzenlenen Başlıca Dosyalar
+- `src/VetKlinik.Web/Data/SeedData.cs`, `Program.cs`
+- `src/VetKlinik.Web/Areas/Admin/Controllers/RaporController.cs`, `Areas/Admin/Views/Rapor/Index.cshtml`, `Areas/Admin/Views/Shared/_AdminLayout.cshtml`
+- `src/VetKlinik.Web/Controllers/EvcilHayvanController.cs`, `Views/EvcilHayvan/AsiKarnesi.cshtml`, `Views/Shared/_HayvanDetayIcerik.cshtml`
+- `src/VetKlinik.Web/Controllers/VeterinerPanelController.cs`, `wwwroot/css/site.css`
+- `tests/VetKlinik.Tests/GuvenlikIdorTests.cs`, `ApiEntegrasyonTests.cs`, `README.md`
+
+### Neden Böyle Tasarlandı?
+1. **Demo Verisinin `Development` ve İdempotent Koşulu:** Projeyi ilk kez `VetKlinik.sln` veya `dotnet run` ile açan değerlendirici boş ekranla karşılaşmadan tüm rolleri ve özellikleri anında test edebilir; canlı (`Production`) ortamda veya mevcut dolu veritabanında ise demo verisi asla çalışmaz.
+2. **Sıfır Tekrarlı Görsel Rapor ve Aşı Karnesi:** `/Admin/Rapor` doğrudan Faz 11'deki `IRaporService`'i, `/EvcilHayvan/AsiKarnesi/{id}` ise `IEvcilHayvanService.DetayGetirAsync`'i kullanır; yeni sorgu veya yetki mantığı kopyalanmaz.
+3. **Otomatik IDOR Regresyon Testi:** Güvenlik denetimi yalnızca elle kontrolle bırakılmayıp `WebApplicationFactory` testlerine bağlanarak ileride yapılacak değişikliklerde sahiplik sızıntısı oluşması engellendi.
+
+### Sunumda Sorulabilecek 3 Soru ve Cevapları
+1. **Soru:** Uygulamayı kapatıp tekrar açtığımızda demo verileri neden iki kez eklenmiyor?
+   **Cevap:** `SeedDevelopmentDemoAsync` çalışmaya başlarken `await context.Veterinerler.AnyAsync()` kontrolünü yapar; veritabanında kayıt varsa hemen döner. Ayrıca bu davranış entegrasyon testinde metot iki kez çağrılarak doğrulanmıştır.
+2. **Soru:** Bir üye `/EvcilHayvan/AsiKarnesi/{id}` adresinde başka bir hayvanın kimliğini yazarsa aşı karnesini yazdırabilir mi?
+   **Cevap:** Hayır. `AsiKarnesi` aksiyonu `Detay` ile aynı şekilde `IEvcilHayvanService.DetayGetirAsync` servisini `ICurrentUserService` bilgileriyle çağırır; sahiplik/yetki yoksa `404 NotFound` döner ve bu durum `GuvenlikIdorTests` içinde test edilir.
+3. **Soru:** `/Admin/Rapor` sayfasındaki ciro tutarları `/api/raporlar/hizmetler` REST API ucuyla neden her zaman birebir aynı çıkar?
+   **Cevap:** Her ikisi de doğrudan aynı `IRaporService.HizmetRaporuGetirAsync` metodunu çağırır ve yalnızca `Onaylandi` ile `Tamamlandi` durumundaki randevuların kayıt anındaki `Ucret` değerlerini `GroupBy` ile toplar.

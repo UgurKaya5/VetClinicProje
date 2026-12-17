@@ -61,6 +61,26 @@ dotnet run --project src/VetKlinik.Web
 
 Uygulama başlatıldığında terminalde gösterilen yerel adresi (ör. `https://localhost:xxxx` veya `http://localhost:xxxx`) tarayıcıda açabilirsiniz.
 
+### Roller ve Geliştirme Demo Hesapları
+
+Uygulama `Development` ortamında ilk kez çalıştırıldığında örnek hekimler, üyeler, evcil hayvanlar, aşı kayıtları ve randevular veritabanına otomatik (idempotent) eklenir:
+
+| Rol | Ad Soyad | E-posta | Şifre | Amaç |
+|---|---|---|---|---|
+| **Admin** | Uğur Kaya | `b201210073@sakarya.edu.tr` | `sau` | Tüm yönetim paneli, randevular, hizmet/ciro raporu |
+| **Veteriner** | Dr. Ayşe Kaya | `ayse.kaya@paticanvet.example` | `1234` | Veteriner paneli, onay/ret, muayene notu, aşı kaydı |
+| **Veteriner** | Dr. Kerem Şahin | `kerem.sahin@paticanvet.example` | `1234` | Veteriner paneli (bekleyen randevu onayı/reddi) |
+| **Üye** | Zeynep Demir | `zeynep@paticanvet.example` | `1234` | Hayvanlarım (`Pamuk`, `Tarçın`), aşı karnesi, randevularım, MCP |
+| **Üye** | Mert Yılmaz | `mert@paticanvet.example` | `1234` | Hayvanlarım (`Boncuk`, `Loki`), IDOR izolasyon doğrulaması |
+
+*(Not: Bu demo hesapları yalnızca yerel geliştirme/değerlendirme verisi içindir; gerçek kişisel veri veya harici gizli anahtar içermez.)*
+
+### Öne Çıkan Ek Özellikler
+
+- **Görsel Hizmet & Ciro Raporu (`/Admin/Rapor`):** `IRaporService` (LINQ `GroupBy`) verisini tarih aralığı filtreleri, KPI kartları ve hizmet bazlı ciro payı çubuklarıyla görselleştirir.
+- **Yazdırılabilir Resmî Aşı Karnesi (`/EvcilHayvan/AsiKarnesi/{id}`):** `@media print` kurallarıyla gezinme/altbilgi gizlenerek tek tıkla yazdırılabilir veya PDF kaydedilebilir klinik aşı karnesi üretir.
+
+
 
 ## REST API Uçları
 
@@ -118,3 +138,52 @@ Başarılı yanıt (`201 Created`, `Location: /api/randevular/12`):
   "detail": "Dr. Ayşe Kaya 10:00–10:30 arasında dolu. En yakın boş saat: 10:30"
 }
 ```
+
+## MCP Sunucusu (`/mcp`) ve Yapay Zekâ İstemci Bağlantısı
+
+Uygulama, resmi `ModelContextProtocol.AspNetCore` SDK'sı ile Streamable HTTP üzerinden `/mcp` adresinde bir **Model Context Protocol (MCP)** sunucusu yayınlar.
+
+- **Kimlik Doğrulama:** `/mcp` ucu yalnızca `Authorization: Bearer <TOKEN>` başlığı ile erişime açıktır (çerezle veya anahtarsız isteklerde `401 Unauthorized` döner).
+- **Anahtar Güvenliği:** Kullanıcılar giriş yaptıktan sonra üst menüdeki **MCP Erişimi** (`/Profil/McpErisimi`) sayfasından kişisel erişim anahtarı üretebilir ve istedikleri zaman iptal edebilir. Düz anahtar yalnızca oluşturulduğu anda **bir kez** gösterilir; veritabanında yalnızca **SHA-256 özeti** tutulur.
+- **Veri İzolasyonu:** Tüm MCP araçları mevcut `Services/` katmanını ve `ICurrentUserService` servisini kullanır; araçlar yalnızca anahtarın sahibi olan kullanıcının hayvanlarına, aşı takvimine ve randevularına erişir.
+
+### Sunulan 6 MCP Aracı
+
+| Araç Adı | Parametreler | Açıklama |
+|---|---|---|
+| `hayvanlarim` | — | Anahtar sahibinin kendi evcil hayvanlarını listeler |
+| `hizmetler` | — | Kliniğin aktif hizmetlerini süre ve ücret bilgileriyle döner |
+| `uygun_saatler` | `hizmetId`, `tarih` (`YYYY-AA-GG`) | Seçilen hizmet ve tarih için uygun hekim ve boş slotları döner |
+| `asi_takvimi` | `hayvanAdi` | Kullanıcının kendi hayvanının geçmiş ve yaklaşan aşı takvimini döner |
+| `randevularim` | — | Kullanıcının kendi evcil hayvanlarına ait randevuları listeler |
+| `randevu_olustur` | `hayvanAdi`, `hizmetId`, `veterinerId`, `tarihSaat`, `notlar?` | Çakışma doğrulamasıyla `Bekliyor` durumunda yeni randevu oluşturur; doluysa en yakın boş saati önerir |
+
+### MCP Inspector ile Test Etme
+
+1. Uygulamayı başlatın (`dotnet run --project src/VetKlinik.Web`), tarayıcıda `zeynep@paticanvet.example` / `1234` ile giriş yapın.
+2. **MCP Erişimi** (`/Profil/McpErisimi`) sayfasından yeni bir anahtar üretip kopyalayın.
+3. Terminalde MCP Inspector'ı çalıştırın:
+   ```bash
+   npx @modelcontextprotocol/inspector
+   ```
+4. Inspector arayüzünde taşıma türünü **Streamable HTTP**, URL alanını `https://localhost:<PORT>/mcp`, özel başlık (Header) alanını `Authorization: Bearer <TOKEN>` olarak girip **Connect** deyin; 6 aracın tamamını canlı test edebilirsiniz.
+
+### Claude Desktop Yapılandırma Örneği
+
+```json
+{
+  "mcpServers": {
+    "patican-vetklinik": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://localhost:<PORT>/mcp",
+        "--header",
+        "Authorization: Bearer <TOKEN>"
+      ]
+    }
+  }
+}
+```
+

@@ -78,15 +78,22 @@
                 <h2 class="h5 mb-0">Aşı Takvimi ve Geçmişi</h2>
                 <div class="small text-secondary">30 gün içinde yaklaşan dozlar kehribar, süresi geçmişler kırmızı rozetle vurgulanır.</div>
             </div>
-            @if (Model.AsiDuzenleyebilirMi)
-            {
-                <a asp-area="" asp-controller="Asi" asp-action="Ekle"
-                   asp-route-hayvanId="@Model.Id"
-                   asp-route-returnUrl="@donusAdresi"
-                   class="btn btn-pc-primary btn-sm px-3 py-2">
-                    + Aşı Kaydı Ekle
+            <div class="d-flex gap-2 flex-wrap">
+                <a asp-area="" asp-controller="EvcilHayvan" asp-action="AsiKarnesi"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-pc-outline btn-sm">
+                    Aşı Karnesi Yazdır
                 </a>
-            }
+                @if (Model.AsiDuzenleyebilirMi)
+                {
+                    <a asp-area="" asp-controller="Asi" asp-action="Ekle"
+                       asp-route-hayvanId="@Model.Id"
+                       asp-route-returnUrl="@donusAdresi"
+                       class="btn btn-pc-primary btn-sm">
+                        + Aşı Kaydı Ekle
+                    </a>
+                }
+            </div>
         </div>
 
         @if (Model.AsiTakvimi.Yaklasan.Count > 0)
