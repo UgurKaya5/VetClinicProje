@@ -114,11 +114,17 @@ public class HizmetService : IHizmetService
             return Sonuc<bool>.Basarisiz("Bu isimde başka bir hizmet zaten kayıtlı.");
         }
 
+        var pasifeAlindi = hizmet.Aktif && !model.Aktif;
         hizmet.Ad = ad;
         hizmet.Aciklama = string.IsNullOrWhiteSpace(model.Aciklama) ? null : model.Aciklama.Trim();
         hizmet.SureDakika = model.SureDakika;
         hizmet.Ucret = model.Ucret;
         hizmet.Aktif = model.Aktif;
+
+        if (pasifeAlindi)
+        {
+            await BekleyenGelecekRandevulariReddetAsync(hizmet.Id, cancellationToken);
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
         return Sonuc<bool>.Basari(true);
@@ -140,11 +146,12 @@ public class HizmetService : IHizmetService
         if (randevuVarMi)
         {
             hizmet.Aktif = false;
+            await BekleyenGelecekRandevulariReddetAsync(hizmet.Id, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
 
             return Sonuc<HizmetSilmeSonucu>.Basari(new HizmetSilmeSonucu(
                 PasifeAlindi: true,
-                Mesaj: $"\"{hizmet.Ad}\" hizmetine bağlı randevu kayıtları bulunduğu için silinmedi; veri bütünlüğünü korumak amacıyla pasife alındı."));
+                Mesaj: $"\"{hizmet.Ad}\" hizmetine bağlı randevu kayıtları bulunduğu için silinmedi; pasife alındı ve ileri tarihli bekleyen randevuları kapatıldı."));
         }
 
         _db.Hizmetler.Remove(hizmet);
@@ -153,6 +160,22 @@ public class HizmetService : IHizmetService
         return Sonuc<HizmetSilmeSonucu>.Basari(new HizmetSilmeSonucu(
             PasifeAlindi: false,
             Mesaj: $"\"{hizmet.Ad}\" hizmeti kalıcı olarak silindi."));
+    }
+
+    private async Task BekleyenGelecekRandevulariReddetAsync(int hizmetId, CancellationToken cancellationToken)
+    {
+        var simdi = DateTime.Now;
+        var bekleyenler = await _db.Randevular
+            .Where(r => r.HizmetId == hizmetId
+                        && r.Durum == RandevuDurumu.Bekliyor
+                        && r.Baslangic > simdi)
+            .ToListAsync(cancellationToken);
+
+        foreach (var randevu in bekleyenler)
+        {
+            randevu.Durum = RandevuDurumu.Reddedildi;
+            randevu.RedNedeni = "İlgili hizmet pasife alındığı için randevu otomatik reddedildi.";
+        }
     }
 
     private static string? HizmetKurallariniDogrula(HizmetFormViewModel model)

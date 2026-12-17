@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Sayfa Bulunamadı";
+}
+
+<section class="pc-section py-5">
+    <div class="container" style="max-width: 680px;">
+        <div class="pc-admin-card p-4 p-md-5 text-center">
+            <span class="pc-eyebrow mb-3">Hata 404</span>
+            <div class="pc-display fw-semibold mb-2" style="font-size: 3.5rem; color: var(--pc-forest-800); line-height: 1;">
+                404
+            </div>
+            <h1 class="h3 mb-3">Aradığınız sayfa veya kayıt bulunamadı</h1>
+            <p class="text-secondary mb-4">
+                Ulaşmaya çalıştığınız adres kaldırılmış, taşınmış veya bu kaydı görüntüleme yetkiniz bulunmuyor olabilir.
+            </p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-pc-primary">Ana Sayfaya Dön</a>
+                <button type="button" class="btn btn-pc-outline" onclick="history.back()">Geri Dön</button>
+            </div>
+        </div>
+    </div>
+</section>

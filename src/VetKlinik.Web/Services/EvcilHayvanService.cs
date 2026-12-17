@@ -110,7 +110,11 @@ public class EvcilHayvanService : IEvcilHayvanService
 
             yetkiliVeterinerMi = await _db.Randevular
                 .AsNoTracking()
-                .AnyAsync(r => r.EvcilHayvanId == id && r.VeterinerId == veterinerId.Value, cancellationToken);
+                .AnyAsync(r => r.EvcilHayvanId == id
+                               && r.VeterinerId == veterinerId.Value
+                               && (r.Durum == RandevuDurumu.Bekliyor
+                                   || r.Durum == RandevuDurumu.Onaylandi
+                                   || r.Durum == RandevuDurumu.Tamamlandi), cancellationToken);
 
             if (!yetkiliVeterinerMi)
             {
@@ -121,7 +125,11 @@ public class EvcilHayvanService : IEvcilHayvanService
         {
             yetkiliVeterinerMi = await _db.Randevular
                 .AsNoTracking()
-                .AnyAsync(r => r.EvcilHayvanId == id && r.VeterinerId == veterinerId.Value, cancellationToken);
+                .AnyAsync(r => r.EvcilHayvanId == id
+                               && r.VeterinerId == veterinerId.Value
+                               && (r.Durum == RandevuDurumu.Bekliyor
+                                   || r.Durum == RandevuDurumu.Onaylandi
+                                   || r.Durum == RandevuDurumu.Tamamlandi), cancellationToken);
         }
 
         var takvimSonuc = await _asiService.TakvimGetirAsync(id, kullaniciId, adminMi, veterinerId, cancellationToken: cancellationToken);
@@ -366,6 +374,11 @@ public class EvcilHayvanService : IEvcilHayvanService
             return Sonuc<string>.Basarisiz("Yalnızca JPG, PNG veya WEBP formatında fotoğraf yüklenebilir.");
         }
 
+        if (!await GecerliResimImzasiMiAsync(dosya, uzanti, cancellationToken))
+        {
+            return Sonuc<string>.Basarisiz("Yüklenen dosya geçerli bir JPG, PNG veya WEBP görseli değil.");
+        }
+
         var klasor = Path.Combine(_webRootPath, "uploads");
         Directory.CreateDirectory(klasor);
 
@@ -376,6 +389,57 @@ public class EvcilHayvanService : IEvcilHayvanService
         await dosya.CopyToAsync(stream, cancellationToken);
 
         return Sonuc<string>.Basari($"/uploads/{dosyaAdi}");
+    }
+
+    private static async Task<bool> GecerliResimImzasiMiAsync(
+        IFormFile dosya,
+        string uzanti,
+        CancellationToken cancellationToken)
+    {
+        var baslik = new byte[12];
+        await using var oku = dosya.OpenReadStream();
+        var okunan = 0;
+        while (okunan < baslik.Length)
+        {
+            var parca = await oku.ReadAsync(baslik.AsMemory(okunan, baslik.Length - okunan), cancellationToken);
+            if (parca == 0)
+            {
+                break;
+            }
+
+            okunan += parca;
+        }
+
+        var kucukUzanti = uzanti.ToLowerInvariant();
+        if (kucukUzanti is ".jpg" or ".jpeg")
+        {
+            return okunan >= 3
+                   && baslik[0] == 0xFF
+                   && baslik[1] == 0xD8
+                   && baslik[2] == 0xFF;
+        }
+
+        if (kucukUzanti == ".png")
+        {
+            return okunan >= 8
+                   && baslik[0] == 0x89
+                   && baslik[1] == 0x50
+                   && baslik[2] == 0x4E
+                   && baslik[3] == 0x47
+                   && baslik[4] == 0x0D
+                   && baslik[5] == 0x0A
+                   && baslik[6] == 0x1A
+                   && baslik[7] == 0x0A;
+        }
+
+        if (kucukUzanti == ".webp")
+        {
+            return okunan >= 12
+                   && baslik[0] == 'R' && baslik[1] == 'I' && baslik[2] == 'F' && baslik[3] == 'F'
+                   && baslik[8] == 'W' && baslik[9] == 'E' && baslik[10] == 'B' && baslik[11] == 'P';
+        }
+
+        return false;
     }
 
     private void EskiFotografiSil(string? goreceliYol)

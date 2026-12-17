@@ -10,6 +10,8 @@ namespace VetKlinik.Web.Services;
 /// </summary>
 public class RandevuService : IRandevuService
 {
+    private static readonly SemaphoreSlim RandevuYazmaKilidi = new(1, 1);
+
     private readonly AppDbContext _db;
     private readonly IMusaitlikService _musaitlikService;
 
@@ -61,61 +63,70 @@ public class RandevuService : IRandevuService
         }
 
         var referansSimdi = simdi ?? DateTime.Now;
-        var dogrulama = await RandevuKurallariniDogrulaAsync(
-            hayvan,
-            istek.HizmetId,
-            istek.VeterinerId,
-            istek.Baslangic,
-            referansSimdi,
-            haricRandevuId: null,
-            cancellationToken);
 
-        if (!dogrulama.Basarili)
+        await RandevuYazmaKilidi.WaitAsync(cancellationToken);
+        try
         {
-            return Sonuc<RandevuDto>.Basarisiz(dogrulama.Hata!);
+            var dogrulama = await RandevuKurallariniDogrulaAsync(
+                hayvan,
+                istek.HizmetId,
+                istek.VeterinerId,
+                istek.Baslangic,
+                referansSimdi,
+                haricRandevuId: null,
+                cancellationToken);
+
+            if (!dogrulama.Basarili)
+            {
+                return Sonuc<RandevuDto>.Basarisiz(dogrulama.Hata!);
+            }
+
+            var (hizmet, veteriner, bitis) = dogrulama.Veri;
+
+            var randevu = new Randevu
+            {
+                EvcilHayvanId = hayvan.Id,
+                VeterinerId = veteriner.Id,
+                HizmetId = hizmet.Id,
+                Baslangic = istek.Baslangic,
+                Bitis = bitis,
+                SureDakika = hizmet.SureDakika,
+                Ucret = hizmet.Ucret,
+                Durum = RandevuDurumu.Bekliyor,
+                SahipNotu = temizNot,
+                OlusturmaTarihi = referansSimdi
+            };
+
+            _db.Randevular.Add(randevu);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            return Sonuc<RandevuDto>.Basari(new RandevuDto(
+                randevu.Id,
+                hayvan.Id,
+                hayvan.Ad,
+                hayvan.Tur,
+                hayvan.SahipId,
+                hayvan.Sahip.AdSoyad,
+                veteriner.Id,
+                veteriner.AdSoyad,
+                veteriner.Unvan,
+                hizmet.Id,
+                hizmet.Ad,
+                randevu.Baslangic,
+                randevu.Bitis,
+                randevu.SureDakika,
+                randevu.Ucret,
+                randevu.Durum,
+                DurumTurkceAdi(randevu.Durum),
+                randevu.RedNedeni,
+                randevu.SahipNotu,
+                randevu.OlusturmaTarihi,
+                MuayeneNotu: null));
         }
-
-        var (hizmet, veteriner, bitis) = dogrulama.Veri;
-
-        var randevu = new Randevu
+        finally
         {
-            EvcilHayvanId = hayvan.Id,
-            VeterinerId = veteriner.Id,
-            HizmetId = hizmet.Id,
-            Baslangic = istek.Baslangic,
-            Bitis = bitis,
-            SureDakika = hizmet.SureDakika,
-            Ucret = hizmet.Ucret,
-            Durum = RandevuDurumu.Bekliyor,
-            SahipNotu = temizNot,
-            OlusturmaTarihi = referansSimdi
-        };
-
-        _db.Randevular.Add(randevu);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        return Sonuc<RandevuDto>.Basari(new RandevuDto(
-            randevu.Id,
-            hayvan.Id,
-            hayvan.Ad,
-            hayvan.Tur,
-            hayvan.SahipId,
-            hayvan.Sahip.AdSoyad,
-            veteriner.Id,
-            veteriner.AdSoyad,
-            veteriner.Unvan,
-            hizmet.Id,
-            hizmet.Ad,
-            randevu.Baslangic,
-            randevu.Bitis,
-            randevu.SureDakika,
-            randevu.Ucret,
-            randevu.Durum,
-            DurumTurkceAdi(randevu.Durum),
-            randevu.RedNedeni,
-            randevu.SahipNotu,
-            randevu.OlusturmaTarihi,
-            MuayeneNotu: null));
+            RandevuYazmaKilidi.Release();
+        }
     }
 
     /// <inheritdoc />
@@ -139,6 +150,16 @@ public class RandevuService : IRandevuService
         if (randevu.Durum != RandevuDurumu.Bekliyor)
         {
             return Sonuc<RandevuDto>.Basarisiz("Yalnızca onay bekleyen randevular onaylanabilir.");
+        }
+
+        if (!randevu.Veteriner.Aktif)
+        {
+            return Sonuc<RandevuDto>.Basarisiz("Pasif durumdaki veteriner hekime ait randevu onaylanamaz.");
+        }
+
+        if (!randevu.Hizmet.Aktif)
+        {
+            return Sonuc<RandevuDto>.Basarisiz("Pasif durumdaki hizmete ait randevu onaylanamaz.");
         }
 
         randevu.Durum = RandevuDurumu.Onaylandi;
@@ -331,31 +352,40 @@ public class RandevuService : IRandevuService
         }
 
         var referansSimdi = simdi ?? DateTime.Now;
-        var dogrulama = await RandevuKurallariniDogrulaAsync(
-            randevu.EvcilHayvan,
-            istek.HizmetId,
-            istek.VeterinerId,
-            istek.Baslangic,
-            referansSimdi,
-            haricRandevuId: randevu.Id,
-            cancellationToken);
 
-        if (!dogrulama.Basarili)
+        await RandevuYazmaKilidi.WaitAsync(cancellationToken);
+        try
         {
-            return Sonuc<RandevuDto>.Basarisiz(dogrulama.Hata!);
+            var dogrulama = await RandevuKurallariniDogrulaAsync(
+                randevu.EvcilHayvan,
+                istek.HizmetId,
+                istek.VeterinerId,
+                istek.Baslangic,
+                referansSimdi,
+                haricRandevuId: randevu.Id,
+                cancellationToken);
+
+            if (!dogrulama.Basarili)
+            {
+                return Sonuc<RandevuDto>.Basarisiz(dogrulama.Hata!);
+            }
+
+            var (hizmet, veteriner, bitis) = dogrulama.Veri;
+
+            randevu.HizmetId = hizmet.Id;
+            randevu.VeterinerId = veteriner.Id;
+            randevu.Baslangic = istek.Baslangic;
+            randevu.Bitis = bitis;
+            randevu.SureDakika = hizmet.SureDakika;
+            randevu.Ucret = hizmet.Ucret;
+            randevu.SahipNotu = temizNot;
+
+            await _db.SaveChangesAsync(cancellationToken);
         }
-
-        var (hizmet, veteriner, bitis) = dogrulama.Veri;
-
-        randevu.HizmetId = hizmet.Id;
-        randevu.VeterinerId = veteriner.Id;
-        randevu.Baslangic = istek.Baslangic;
-        randevu.Bitis = bitis;
-        randevu.SureDakika = hizmet.SureDakika;
-        randevu.Ucret = hizmet.Ucret;
-        randevu.SahipNotu = temizNot;
-
-        await _db.SaveChangesAsync(cancellationToken);
+        finally
+        {
+            RandevuYazmaKilidi.Release();
+        }
 
         var guncel = await DetayliSorgu()
             .FirstAsync(r => r.Id == randevu.Id, cancellationToken);

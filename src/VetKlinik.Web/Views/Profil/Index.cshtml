@@ -1,0 +1,92 @@
+@model VetKlinik.Web.ViewModels.ProfilSayfaViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<section class="pc-section py-5">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+            <div>
+                <span class="pc-eyebrow mb-2">Hesap Ayarları</span>
+                <h1 class="h2 mb-1">Profilim ve Güvenlik</h1>
+                <p class="text-secondary mb-0">
+                    Kişisel bilgilerinizi güncelleyebilir, şifrenizi değiştirebilir veya MCP erişim anahtarlarınızı yönetebilirsiniz.
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="pc-role-pill">@Model.RolEtiketi</span>
+                <a asp-action="McpErisimi" class="btn btn-pc-outline btn-sm">MCP Erişim Anahtarları</a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="pc-booking-card h-100">
+                    <h2 class="h5 mb-1">Kişisel Bilgiler</h2>
+                    <p class="small text-secondary mb-3">
+                        Randevu ve hasta kayıtlarınızda görünen iletişim bilgilerinizi buradan güncelleyebilirsiniz.
+                    </p>
+
+                    <form asp-action="BilgileriGuncelle" method="post" novalidate>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="BilgiForm.Eposta" class="form-label fw-semibold"></label>
+                            <input asp-for="BilgiForm.Eposta" class="form-control bg-light" readonly />
+                            <div class="form-text">Giriş e-posta adresi güvenlik nedeniyle değiştirilemez.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="BilgiForm.AdSoyad" class="form-label fw-semibold"></label>
+                            <input asp-for="BilgiForm.AdSoyad" class="form-control" />
+                            <span asp-validation-for="BilgiForm.AdSoyad" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="BilgiForm.Telefon" class="form-label fw-semibold"></label>
+                            <input asp-for="BilgiForm.Telefon" class="form-control" placeholder="05xx xxx xx xx" />
+                            <span asp-validation-for="BilgiForm.Telefon" class="text-danger small"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-pc-primary">Bilgileri Kaydet</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="pc-booking-card h-100">
+                    <h2 class="h5 mb-1">Şifre Değiştir</h2>
+                    <p class="small text-secondary mb-3">
+                        Hesabınızın güvenliği için şifrenizi düzenli olarak yenileyebilirsiniz.
+                    </p>
+
+                    <form asp-action="SifreDegistir" method="post" novalidate>
+                        <div class="mb-3">
+                            <label asp-for="SifreForm.MevcutSifre" class="form-label fw-semibold"></label>
+                            <input asp-for="SifreForm.MevcutSifre" class="form-control" autocomplete="current-password" />
+                            <span asp-validation-for="SifreForm.MevcutSifre" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SifreForm.YeniSifre" class="form-label fw-semibold"></label>
+                            <input asp-for="SifreForm.YeniSifre" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="SifreForm.YeniSifre" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="SifreForm.YeniSifreTekrar" class="form-label fw-semibold"></label>
+                            <input asp-for="SifreForm.YeniSifreTekrar" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="SifreForm.YeniSifreTekrar" class="text-danger small"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-pc-primary">Şifreyi Güncelle</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

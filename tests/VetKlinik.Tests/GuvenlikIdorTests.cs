@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -9,8 +10,10 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using VetKlinik.Web.Data;
+using VetKlinik.Web.Dtos;
 using VetKlinik.Web.Models;
 using VetKlinik.Web.Models.Entities;
+using VetKlinik.Web.Services;
 
 namespace VetKlinik.Tests;
 
@@ -106,14 +109,20 @@ public class GuvenlikIdorTests
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/EvcilHayvan/Detay/{zeynepHayvanId}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/EvcilHayvan/AsiKarnesi/{zeynepHayvanId}")).StatusCode);
 
-        // Mert'in hayvanı ve randevusu üzerinde tam IDOR koruması (404)
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/EvcilHayvan/Detay/{mertHayvanId}")).StatusCode);
+        // Mert'in hayvanı ve randevusu üzerinde tam IDOR koruması (404 + Türkçe özel 404 sayfası)
+        var mertDetayRes = await client.GetAsync($"/EvcilHayvan/Detay/{mertHayvanId}");
+        Assert.Equal(HttpStatusCode.NotFound, mertDetayRes.StatusCode);
+        var mertDetayHtml = WebUtility.HtmlDecode(await mertDetayRes.Content.ReadAsStringAsync());
+        Assert.Contains("Aradığınız sayfa veya kayıt bulunamadı", mertDetayHtml);
+
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/EvcilHayvan/AsiKarnesi/{mertHayvanId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/EvcilHayvan/Duzenle/{mertHayvanId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/EvcilHayvan/Sil/{mertHayvanId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/Randevu/Detay/{mertRandevuId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/hayvanlar/{mertHayvanId}/asilar")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/randevular/{mertRandevuId}")).StatusCode);
+        var api404 = await client.GetAsync($"/api/randevular/{mertRandevuId}");
+        Assert.Equal(HttpStatusCode.NotFound, api404.StatusCode);
+        Assert.DoesNotContain("<!DOCTYPE html>", await api404.Content.ReadAsStringAsync());
 
         // Admin ve Veteriner panellerine erişim engellenir (ErisimEngellendi yönlendirmesi)
         var adminRes = await client.GetAsync("/Admin/Rapor");
@@ -156,5 +165,109 @@ public class GuvenlikIdorTests
         Assert.Contains("Hizmet & Ciro Raporu", html);
         Assert.Contains("Genel Muayene", html);
         Assert.Contains("Kısırlaştırma", html);
+
+        // Admin Üye listesi sayfası 200 OK ve demo üyelerini gösterir
+        var uyeRes = await client.GetAsync("/Admin/Uye");
+        Assert.Equal(HttpStatusCode.OK, uyeRes.StatusCode);
+        var uyeHtml = WebUtility.HtmlDecode(await uyeRes.Content.ReadAsStringAsync());
+        Assert.Contains("Zeynep Demir", uyeHtml);
+        Assert.Contains("Mert Yılmaz", uyeHtml);
+    }
+
+    [Fact]
+    public async Task EszamanliRandevuIstekleri_YalnizcaBiriBasariliOlur_DigeriReddedilir()
+    {
+        using var factory = new GuvenlikWebFactory(seedDemo: true);
+        var clientA = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        var clientB = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+
+        await GirisYapAsync(clientA, "zeynep@paticanvet.example", "1234");
+        await GirisYapAsync(clientB, "mert@paticanvet.example", "1234");
+
+        int pamukId, boncukId, muayeneId, drAyseId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            pamukId = (await db.EvcilHayvanlar.FirstAsync(h => h.Ad == "Pamuk")).Id;
+            boncukId = (await db.EvcilHayvanlar.FirstAsync(h => h.Ad == "Boncuk")).Id;
+            muayeneId = (await db.Hizmetler.FirstAsync(h => h.Ad == "Genel Muayene")).Id;
+            drAyseId = (await db.Veterinerler.FirstAsync(v => v.AdSoyad == "Dr. Ayşe Kaya")).Id;
+        }
+
+        var gun = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
+        while (gun.DayOfWeek != DayOfWeek.Wednesday)
+        {
+            gun = gun.AddDays(1);
+        }
+
+        var saat = gun.ToDateTime(new TimeOnly(13, 0));
+        var istekA = new RandevuOlusturIstegi(pamukId, muayeneId, drAyseId, saat, "Eşzamanlı A");
+        var istekB = new RandevuOlusturIstegi(boncukId, muayeneId, drAyseId, saat, "Eşzamanlı B");
+
+        var yanitlar = await Task.WhenAll(
+            clientA.PostAsJsonAsync("/api/randevular", istekA),
+            clientB.PostAsJsonAsync("/api/randevular", istekB));
+
+        Assert.Single(yanitlar, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.Single(yanitlar, r => r.StatusCode == HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task PasifeAlinanHekim_BekleyenRandevulariReddedilir_VeGirisYapamaz_ProfilVeLockoutCalisir()
+    {
+        using var factory = new GuvenlikWebFactory(seedDemo: true);
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+
+        // 1. Profilim sayfası ve bilgi güncelleme
+        await GirisYapAsync(client, "zeynep@paticanvet.example", "1234");
+        var profilRes = await client.GetAsync("/Profil");
+        Assert.Equal(HttpStatusCode.OK, profilRes.StatusCode);
+        var profilHtml = WebUtility.HtmlDecode(await profilRes.Content.ReadAsStringAsync());
+        Assert.Contains("Zeynep Demir", profilHtml);
+
+        // 2. Dr. Kerem pasife alındığında bekleyen randevusu otomatik reddedilmeli ve giriş yapamamalı
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var vetService = scope.ServiceProvider.GetRequiredService<IVeterinerService>();
+            var drKerem = await db.Veterinerler.FirstAsync(v => v.AdSoyad == "Dr. Kerem Şahin");
+
+            var pasifSonuc = await vetService.SilVeyaPasifeAlAsync(drKerem.Id);
+            Assert.True(pasifSonuc.Basarili);
+
+            var bekleyenKaldiMi = await db.Randevular
+                .AnyAsync(r => r.VeterinerId == drKerem.Id && r.Durum == RandevuDurumu.Bekliyor && r.Baslangic > DateTime.Now);
+            Assert.False(bekleyenKaldiMi);
+        }
+
+        var pasifClient = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        var girisSayfa = await pasifClient.GetAsync("/Account/Giris");
+        var tokenMatch = Regex.Match(await girisSayfa.Content.ReadAsStringAsync(), @"name=""__RequestVerificationToken""[^>]*value=""([^""]+)""");
+        var pasifPost = await pasifClient.PostAsync("/Account/Giris", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Eposta"] = "kerem.sahin@paticanvet.example",
+            ["Sifre"] = "1234",
+            ["__RequestVerificationToken"] = tokenMatch.Groups[1].Value
+        }));
+        Assert.Equal(HttpStatusCode.OK, pasifPost.StatusCode);
+        Assert.Contains("pasif", WebUtility.HtmlDecode(await pasifPost.Content.ReadAsStringAsync()), StringComparison.OrdinalIgnoreCase);
+
+        // 3. 5 hatalı giriş sonrası hesap kilitlenir (lockoutOnFailure: true)
+        var lockoutClient = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        string sonHtml = string.Empty;
+        for (var i = 0; i < 5; i++)
+        {
+            var sayfa = await lockoutClient.GetAsync("/Account/Giris");
+            var csrf = Regex.Match(await sayfa.Content.ReadAsStringAsync(), @"name=""__RequestVerificationToken""[^>]*value=""([^""]+)""").Groups[1].Value;
+            var deneme = await lockoutClient.PostAsync("/Account/Giris", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Eposta"] = "mert@paticanvet.example",
+                ["Sifre"] = "yanlis-sifre",
+                ["__RequestVerificationToken"] = csrf
+            }));
+            sonHtml = WebUtility.HtmlDecode(await deneme.Content.ReadAsStringAsync());
+        }
+
+        Assert.Contains("kilitlendi", sonHtml, StringComparison.OrdinalIgnoreCase);
     }
 }

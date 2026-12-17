@@ -498,3 +498,11 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
    **Cevap:** Hayır. `AsiKarnesi` aksiyonu `Detay` ile aynı şekilde `IEvcilHayvanService.DetayGetirAsync` servisini `ICurrentUserService` bilgileriyle çağırır; sahiplik/yetki yoksa `404 NotFound` döner ve bu durum `GuvenlikIdorTests` içinde test edilir.
 3. **Soru:** `/Admin/Rapor` sayfasındaki ciro tutarları `/api/raporlar/hizmetler` REST API ucuyla neden her zaman birebir aynı çıkar?
    **Cevap:** Her ikisi de doğrudan aynı `IRaporService.HizmetRaporuGetirAsync` metodunu çağırır ve yalnızca `Onaylandi` ile `Tamamlandi` durumundaki randevuların kayıt anındaki `Ucret` değerlerini `GroupBy` ile toplar.
+
+
+### Kod İncelemesi Sonrası Sıkılaştırmalar (17.12.2026)
+- **Türkçe Hata ve Özel 404 Sayfası:** `Views/Shared/Error.cshtml` PatiCan temasıyla Türkçeleştirildi; `Views/Home/Bulunamadi.cshtml` ve `HomeController.DurumKodu` eklendi; `Program.cs`'de `/api` ve `/mcp` hariç tutularak `UseStatusCodePagesWithReExecute` bağlandı.
+- **Eşzamanlı Randevu Kilidi:** `RandevuService.OlusturAsync` ve `GuncelleAsync` içinde `SemaphoreSlim` kilidi ile aynı anda gelen eşzamanlı çakışma istekleri garanti altına alındı (`Task.WhenAll` testi eklendi).
+- **Pasif Hekim / Hizmet Koruması:** Hekim veya hizmet pasife alındığında ileri tarihli `Bekliyor` randevular otomatik `Reddedildi` yapılır, `OnaylaAsync` pasif hekim/hizmet onayını engeller, pasif hekimin oturum açması engellenir.
+- **Ek Güvenlik Sıkılaştırmaları:** Girişte `lockoutOnFailure: true` (5 hatalı denemede 5 dk kilitleme), fotoğraf yüklemede JPEG/PNG/WEBP magic-byte imzası doğrulaması, aşı erişim yetkisinin reddedilmiş/iptal randevuları dışlaması ve Admin formlarına eksik `_ValidationScriptsPartial` eklenmesi tamamlandı.
+- **Kullanıcı Profili & Admin Üyeler:** `/Profil` (ad-soyad, telefon, şifre değiştirme) ve `/Admin/Uye` (arama destekli üye listesi, hayvan/randevu sayıları) eklendi; `README.md` MCP adresi varsayılan `http://localhost:5028/mcp` ile hizalandı.

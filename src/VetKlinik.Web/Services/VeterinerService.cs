@@ -299,6 +299,7 @@ public class VeterinerService : IVeterinerService
             .Where(u => model.SeciliUzmanlikIdleri.Contains(u.Id))
             .ToListAsync(cancellationToken);
 
+        var pasifeAlindi = veteriner.Aktif && !model.Aktif;
         veteriner.AdSoyad = model.AdSoyad.Trim();
         veteriner.Unvan = model.Unvan.Trim();
         veteriner.Telefon = string.IsNullOrWhiteSpace(model.Telefon) ? null : model.Telefon.Trim();
@@ -314,6 +315,11 @@ public class VeterinerService : IVeterinerService
         foreach (var u in seciliUzmanliklar)
         {
             veteriner.UzmanlikAlanlari.Add(u);
+        }
+
+        if (pasifeAlindi)
+        {
+            await BekleyenGelecekRandevulariReddetAsync(veteriner.Id, cancellationToken);
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -336,11 +342,12 @@ public class VeterinerService : IVeterinerService
         if (randevuVarMi)
         {
             veteriner.Aktif = false;
+            await BekleyenGelecekRandevulariReddetAsync(veteriner.Id, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
 
             return Sonuc<VeterinerSilmeSonucu>.Basari(new VeterinerSilmeSonucu(
                 PasifeAlindi: true,
-                Mesaj: $"\"{veteriner.AdSoyad}\" hekimine bağlı randevular bulunduğu için silinmedi; pasife alındı."));
+                Mesaj: $"\"{veteriner.AdSoyad}\" hekimine bağlı randevular bulunduğu için silinmedi; pasife alındı ve ileri tarihli bekleyen randevuları kapatıldı."));
         }
 
         _db.Veterinerler.Remove(veteriner);
@@ -607,5 +614,21 @@ public class VeterinerService : IVeterinerService
         }
 
         return $"{char.ToUpperInvariant(parcalar[0][0])}{char.ToUpperInvariant(parcalar[^1][0])}";
+    }
+
+    private async Task BekleyenGelecekRandevulariReddetAsync(int veterinerId, CancellationToken cancellationToken)
+    {
+        var simdi = DateTime.Now;
+        var bekleyenler = await _db.Randevular
+            .Where(r => r.VeterinerId == veterinerId
+                        && r.Durum == RandevuDurumu.Bekliyor
+                        && r.Baslangic > simdi)
+            .ToListAsync(cancellationToken);
+
+        foreach (var randevu in bekleyenler)
+        {
+            randevu.Durum = RandevuDurumu.Reddedildi;
+            randevu.RedNedeni = "İlgili veteriner hekim pasife alındığı için randevu otomatik reddedildi.";
+        }
     }
 }

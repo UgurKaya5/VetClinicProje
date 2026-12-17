@@ -62,7 +62,7 @@ public class CurrentUserService : ICurrentUserService
 
         _veterinerId = await _dbContext.Veterinerler
             .AsNoTracking()
-            .Where(v => v.KullaniciId == kullaniciId)
+            .Where(v => v.KullaniciId == kullaniciId && v.Aktif)
             .Select(v => (int?)v.Id)
             .FirstOrDefaultAsync(cancellationToken);
 

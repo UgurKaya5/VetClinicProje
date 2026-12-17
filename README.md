@@ -166,7 +166,7 @@ Uygulama, resmi `ModelContextProtocol.AspNetCore` SDK'sı ile Streamable HTTP ü
    ```bash
    npx @modelcontextprotocol/inspector
    ```
-4. Inspector arayüzünde taşıma türünü **Streamable HTTP**, URL alanını `https://localhost:<PORT>/mcp`, özel başlık (Header) alanını `Authorization: Bearer <TOKEN>` olarak girip **Connect** deyin; 6 aracın tamamını canlı test edebilirsiniz.
+4. Inspector arayüzünde taşıma türünü **Streamable HTTP**, URL alanını `http://localhost:5028/mcp` (varsayılan `dotnet run` portu), özel başlık (Header) alanını `Authorization: Bearer <TOKEN>` olarak girip **Connect** deyin; 6 aracın tamamını canlı test edebilirsiniz.
 
 ### Claude Desktop Yapılandırma Örneği
 
@@ -178,7 +178,7 @@ Uygulama, resmi `ModelContextProtocol.AspNetCore` SDK'sı ile Streamable HTTP ü
       "args": [
         "-y",
         "mcp-remote",
-        "https://localhost:<PORT>/mcp",
+        "http://localhost:5028/mcp",
         "--header",
         "Authorization: Bearer <TOKEN>"
       ]

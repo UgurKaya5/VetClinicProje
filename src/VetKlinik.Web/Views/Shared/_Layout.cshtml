@@ -97,7 +97,11 @@
                                 : User.IsInRole(Roller.Veteriner) ? "Veteriner"
                                 : "Üye";
                             <span class="pc-role-pill">@rolEtiketi</span>
-                            <span class="small text-secondary d-none d-xl-inline">@User.Identity.Name</span>
+                            <a asp-area="" asp-controller="Profil" asp-action="Index"
+                               class="small text-secondary text-decoration-none fw-medium"
+                               title="Profilim ve Şifre Ayarları">
+                                @User.Identity.Name
+                            </a>
                             <form asp-area="" asp-controller="Account" asp-action="Cikis" method="post" class="d-inline">
                                 <button type="submit" class="btn btn-pc-outline btn-sm px-3 py-2">Çıkış</button>
                             </form>

@@ -89,11 +89,23 @@ public class AccountController : Controller
             return View(model);
         }
 
+        if (await _accountService.PasifVeterinerMiAsync(kullanici.Id, HttpContext.RequestAborted))
+        {
+            ModelState.AddModelError(string.Empty, "Veteriner hesabınız pasif durumdadır. Klinik yöneticisi ile iletişime geçiniz.");
+            return View(model);
+        }
+
         var girisSonucu = await _signInManager.PasswordSignInAsync(
             kullanici,
             model.Sifre,
             model.BeniHatirla,
-            lockoutOnFailure: false);
+            lockoutOnFailure: true);
+
+        if (girisSonucu.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "Çok fazla hatalı giriş denemesi yaptınız. Hesabınız güvenlik nedeniyle 5 dakika geçici olarak kilitlendi.");
+            return View(model);
+        }
 
         if (!girisSonucu.Succeeded)
         {

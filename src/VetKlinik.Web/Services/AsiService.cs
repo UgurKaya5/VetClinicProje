@@ -244,7 +244,11 @@ public class AsiService : IAsiService
         {
             return await _db.Randevular
                 .AsNoTracking()
-                .AnyAsync(r => r.EvcilHayvanId == hayvanId && r.VeterinerId == veterinerId.Value, cancellationToken);
+                .AnyAsync(r => r.EvcilHayvanId == hayvanId
+                               && r.VeterinerId == veterinerId.Value
+                               && (r.Durum == RandevuDurumu.Bekliyor
+                                   || r.Durum == RandevuDurumu.Onaylandi
+                                   || r.Durum == RandevuDurumu.Tamamlandi), cancellationToken);
         }
 
         return false;
@@ -265,7 +269,11 @@ public class AsiService : IAsiService
         {
             return await _db.Randevular
                 .AsNoTracking()
-                .AnyAsync(r => r.EvcilHayvanId == hayvanId && r.VeterinerId == veterinerId.Value, cancellationToken);
+                .AnyAsync(r => r.EvcilHayvanId == hayvanId
+                               && r.VeterinerId == veterinerId.Value
+                               && (r.Durum == RandevuDurumu.Bekliyor
+                                   || r.Durum == RandevuDurumu.Onaylandi
+                                   || r.Durum == RandevuDurumu.Tamamlandi), cancellationToken);
         }
 
         return false;

@@ -170,6 +170,20 @@ public class EvcilHayvanVeAsiTests
                 }, "uye-a");
                 Assert.False(yasakUzanti.Basarili);
 
+                // Sahte uzantılı görsel (uzantısı .jpg ama içeriği düz metin — magic byte engeli)
+                using var sahteJpgStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("bu gercek bir jpeg degil"));
+                var sahteJpgDosya = new FormFile(sahteJpgStream, 0, sahteJpgStream.Length, "Fotograf", "sahte.jpg");
+                var sahteSonuc = await hayvanService.OlusturAsync(new EvcilHayvanFormViewModel
+                {
+                    Ad = "Minnoş",
+                    Tur = "Kedi",
+                    Irk = "Van",
+                    DogumTarihi = new DateOnly(2023, 1, 1),
+                    Kilo = 3.5m,
+                    Fotograf = sahteJpgDosya
+                }, "uye-a");
+                Assert.False(sahteSonuc.Basarili);
+
                 // Geçerli PNG fotoğraf yüklemesi + GUID dosya adı + silince dosya temizliği
                 using var pngStream = new MemoryStream(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
                 var pngDosya = new FormFile(pngStream, 0, pngStream.Length, "Fotograf", "pamuk.png");
@@ -375,6 +389,31 @@ public class EvcilHayvanVeAsiTests
                     YapildigiTarih = new DateOnly(2026, 12, 10)
                 }, "vet-user", adminMi: false, veterinerId: hekim.Id, bugun: bugun);
                 Assert.False(vetEkleH2.Basarili);
+
+                // Yalnızca Reddedildi randevusu olan hayvana da veteriner aşı ekleyemez
+                db.Randevular.Add(new Randevu
+                {
+                    EvcilHayvanId = h2,
+                    VeterinerId = hekim.Id,
+                    HizmetId = hizmet.Id,
+                    Baslangic = new DateTime(2026, 12, 16, 10, 0, 0),
+                    Bitis = new DateTime(2026, 12, 16, 10, 30, 0),
+                    SureDakika = hizmet.SureDakika,
+                    Ucret = hizmet.Ucret,
+                    Durum = RandevuDurumu.Reddedildi,
+                    RedNedeni = "Uygun değil",
+                    OlusturmaTarihi = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync();
+
+                Assert.False((await asiService.TakvimGetirAsync(h2, "vet-user", veterinerId: hekim.Id, bugun: bugun)).Basarili);
+                var reddedilenVetEkle = await asiService.EkleAsync(new AsiFormViewModel
+                {
+                    EvcilHayvanId = h2,
+                    AsiAdi = "Kuduz",
+                    YapildigiTarih = new DateOnly(2026, 12, 10)
+                }, "vet-user", adminMi: false, veterinerId: hekim.Id, bugun: bugun);
+                Assert.False(reddedilenVetEkle.Basarili);
             }
         }
         finally
