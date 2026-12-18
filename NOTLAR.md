@@ -506,3 +506,13 @@ Bu dosya, her fazda yapılan çalışmaları, mimari kararların gerekçelerini 
 - **Pasif Hekim / Hizmet Koruması:** Hekim veya hizmet pasife alındığında ileri tarihli `Bekliyor` randevular otomatik `Reddedildi` yapılır, `OnaylaAsync` pasif hekim/hizmet onayını engeller, pasif hekimin oturum açması engellenir.
 - **Ek Güvenlik Sıkılaştırmaları:** Girişte `lockoutOnFailure: true` (5 hatalı denemede 5 dk kilitleme), fotoğraf yüklemede JPEG/PNG/WEBP magic-byte imzası doğrulaması, aşı erişim yetkisinin reddedilmiş/iptal randevuları dışlaması ve Admin formlarına eksik `_ValidationScriptsPartial` eklenmesi tamamlandı.
 - **Kullanıcı Profili & Admin Üyeler:** `/Profil` (ad-soyad, telefon, şifre değiştirme) ve `/Admin/Uye` (arama destekli üye listesi, hayvan/randevu sayıları) eklendi; `README.md` MCP adresi varsayılan `http://localhost:5028/mcp` ile hizalandı.
+
+
+---
+
+## Faz 14 — Ekran Görüntüleri, Final Rapor (`README.md`) ve Teslim Hazırlığı
+
+### Ne Yapıldı?
+- Yerel sunucu taze Development demo verisiyle çalıştırılıp 9 temel ekranın `1280×800` çözünürlüklü temiz görüntüleri `docs/ekranlar/01-anasayfa.png` – `09-mcp-erisimi.png` olarak kaydedildi (hiçbir ekran görüntüsünde düz MCP anahtarı veya gizli bilgi bulunmaz).
+- Kök `README.md` dosyası dersin tek proje raporu formatında tamamlandı: öğrenci/ders tablosu, proje özeti, mimari ve güvenlik ilkeleri, kurulum/çalıştırma (CLI ve Visual Studio `VetKlinik.sln`), roller ve demo hesaplar tablosu, Mermaid ER diyagramı + 11 tablo açıklaması, 9 ekran görüntüsü, REST API tablosu + JSON örnekleri, MCP 6 araç + Inspector/Claude Desktop kılavuzu, 49 test özeti ve proje klasör ağacı.
+- Kaynak kodlara (`*.cs`, `*.cshtml`, `*.css`, `*.js`) hiç dokunulmadan gizli anahtar taraması, `dotnet build --no-incremental` (`0 Uyarı, 0 Hata`) ve `dotnet test` (`49/49` yeşil) doğrulandı.
